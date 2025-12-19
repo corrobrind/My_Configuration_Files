@@ -4,7 +4,7 @@
 echo "Running system maintenance..."
 
 # Update system
-sudo dnf update --refresh
+sudo dnf update -y --refresh
 
 # Clean caches
 sudo dnf clean all
