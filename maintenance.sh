@@ -1,4 +1,5 @@
 #!/bin/bash
+#Maintenance script for Fedora Linux
 # Save as ~/maintenance.sh and make executable
 
 echo "Running system maintenance..."
