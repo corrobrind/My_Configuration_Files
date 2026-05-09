@@ -24,6 +24,8 @@ alias cdr="cd /"
 alias x="exit"
 alias c="clear"
 alias date="date +%c"
+alias fed="fresh"
+alias sfed="sudo fresh"
 end
 starship init fish | source
 zoxide init fish | source
