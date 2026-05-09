@@ -5,7 +5,7 @@
 echo "Running system maintenance..."
 
 # Update system
-sudo dnf update -y --refresh
+sudo dnf update -y --refresh && flatpak update -y
 
 # Clean caches
 sudo dnf clean all
