@@ -1,7 +1,10 @@
 if status is-interactive
     # Commands to run in interactive sessions can go here
-set -g fish_greeting ""
-fastfetch
+function fish_greeting
+  if status is-interactive
+    fastfetch --config $HOME/.config/fastfetch/config.jsonc
+ end
+end   
 
 export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 export MANROFFOPT="-c"
@@ -15,17 +18,17 @@ alias cat="bat"
 alias top="btop"
 alias vi="nvim"
 alias svi="sudo nvim"
-alias upd="sudo dnf update -y --refresh && flatpak update -y"
+alias syu="sudo pacman -Syu"
 alias fpu="flatpak update"
-alias ins="sudo dnf install"
-alias rem="sudo dnf remove"
-alias cdh="cd ~"
-alias cdr="cd /"
+alias ins="sudo pacman -S"
+alias rem="sudo pacman -Rs"
+alias cd="z"
 alias x="exit"
 alias c="clear"
-alias date="date +%c"
 alias fed="fresh"
 alias sfed="sudo fresh"
+alias find="fd"
+alias grep="rg"
 end
 starship init fish | source
 zoxide init fish | source
