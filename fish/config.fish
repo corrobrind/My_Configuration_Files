@@ -29,6 +29,7 @@ alias fed="fresh"
 alias sfed="sudo fresh"
 alias find="fd"
 alias grep="rg"
+alias weather="wttr 'greenwood, indiana'"
 end
 starship init fish | source
 zoxide init fish | source
