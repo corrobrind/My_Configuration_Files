@@ -16,6 +16,9 @@ echo "Detected: $DISTRO (Version: $VERSION)"
 if [[ "$ID" == "ubuntu" ]]; then
     echo "Running on Ubuntu"
     sudo apt update && sudo apt install bat btop lsa nvim fastfetch fish zoxide ripgrep fd
+elif [[ "$ID == "mint" ]] then
+    echo "Running on Linux Mint"
+    sudo apt update && sudo apt install bat btop lsa nvim fastfetch fish zoxide ripgrep fd
 elif [[ "$ID" == "centos" || "$ID" == "rhel" ]]; then
     echo "Running on CentOS/RHEL"
     sudo dnf install bat btop lsa nvim fastfetch fish zoxide ripgrep fd
@@ -28,9 +31,6 @@ elif [[ "$ID" == "debian" ]]; then
 elif [[ "$ID" == "arch" ]]; then
     echo "RUnning on Arch Linus"
     sudo pacman -S bat btop lsa nvim fastfetch fish zoxide ripgrep fd
-elif [[ "$ID == "mint" ]] then
-    echo "Running on Linux Mint"
-    sudo apt update && sudo apt install bat btop lsa nvim fastfetch fish zoxide ripgrep fd
 fi
 
 #Closing Message
