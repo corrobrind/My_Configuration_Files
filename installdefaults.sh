@@ -18,12 +18,20 @@ if [[ "$ID" == "ubuntu" ]]; then
     sudo apt update && sudo apt install bat btop lsa nvim fastfetch fish zoxide ripgrep fd
 elif [[ "$ID" == "centos" || "$ID" == "rhel" ]]; then
     echo "Running on CentOS/RHEL"
+    sudo dnf install bat btop lsa nvim fastfetch fish zoxide ripgrep fd
+elif [[ "$ID == "fedora" ]]; then
+    echo "Running on Fedora Linux"
+    sudo dnf install bat btop lsa nvim fastfetch fish zoxide ripgrep fd
 elif [[ "$ID" == "debian" ]]; then
     echo "Running on Debian"
+    sudo apt update && sudo apt install bat btop lsa nvim fastfetch fish zoxide ripgrep fd
 elif [[ "$ID" == "arch" ]]; then
     echo "RUnning on Arch Linus"
-    sudo pacman -Syu && sudo pacman -S bat btop lsa nvim fastfetch fish zoxide ripgrep fd
+    sudo pacman -S bat btop lsa nvim fastfetch fish zoxide ripgrep fd
 elif [[ "$ID == "mint" ]] then
     echo "Running on Linux Mint"
     sudo apt update && sudo apt install bat btop lsa nvim fastfetch fish zoxide ripgrep fd
 fi
+
+#Closing Message
+echo "Default packages installed"
