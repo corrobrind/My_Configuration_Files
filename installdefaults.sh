@@ -20,8 +20,10 @@ elif [[ "$ID" == "centos" || "$ID" == "rhel" ]]; then
     echo "Running on CentOS/RHEL"
 elif [[ "$ID" == "debian" ]]; then
     echo "Running on Debian"
-wlif [[ "$ID" == "arch" ]]; then
-    echo "RUnning on Arch"
+elif [[ "$ID" == "arch" ]]; then
+    echo "RUnning on Arch Linus"
     sudo pacman -Syu && sudo pacman -S bat btop lsa nvim fastfetch fish zoxide ripgrep fd
-
+elif [[ "$ID == "mint" ]] then
+    echo "Running on Linux Mint"
+    sudo apt update && sudo apt install bat btop lsa nvim fastfetch fish zoxide ripgrep fd
 fi
