@@ -29,7 +29,7 @@ elif [[ "$ID" == "debian" ]]; then
     echo "Running on Debian"
     sudo apt update && sudo apt install bat btop lsa nvim fastfetch fish zoxide ripgrep fd
 elif [[ "$ID" == "arch" ]]; then
-    echo "RUnning on Arch Linus"
+    echo "RUnning on Arch Linux"
     sudo pacman -S bat btop lsa nvim fastfetch fish zoxide ripgrep fd
 fi
 
