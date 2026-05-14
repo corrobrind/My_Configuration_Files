@@ -1,5 +1,9 @@
 #!/bin/bash
 
+# Detect distro ID
+source /etc/os-release
+DISTRO_ID=$ID
+
 # Source the os-release file
 if [[ -r /etc/os-release ]]; then
     . /etc/os-release
@@ -35,3 +39,15 @@ fi
 
 #Closing Message
 echo "Default packages installed"
+
+# Conditional replacement based on distro
+if [[ "$DISTRO_ID" == "ubuntu" || "$DISTRO_ID" == "mint" ]]; then
+    # Ubuntu/Mint specific change
+    sed -i 's/alias syu="sudo paru -Syy && flatpak update"/sudo apt update && sudo apt upgrade'/~/.config/fish/config.fish
+elif [[ "$DISTRO_ID" == "fedora" || "$DISTRO_ID" == "centos" ]]; then
+    # Fedora/RHEL specific change
+    sed -i 's/alias syu="sudo paru -Syy && flatpak update"/sudo dnf upgrade && flatpak update' /~/.config/fish/config.fish
+else
+    echo "Unsupported distribution: $DISTRO_ID"
+    exit 1
+fi
