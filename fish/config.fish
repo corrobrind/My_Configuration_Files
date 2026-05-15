@@ -31,6 +31,8 @@ alias emacs="emacsclient -c -a 'emacs'"
 alias pacsyu='sudo pacman -Syyu'                 # update only standard pkgs
 alias parusua="paru -Sua --noconfirm"            # update only AUR pkgs
 alias parusyu="paru -Syu --noconfirm"            # update both standard pkgs and AUR pkgs
+alias flatup='flatpak update'			 # update flatpaks
+alias upall="paru -Syu --noconfirm && flatpak update"
 alias unlock="sudo rm /var/lib/pacman/db.lck"    # remove pacman lock
 alias cleanup='sudo pacman -Rns $(pacman -Qtdq)' # remove orphaned packages
 
