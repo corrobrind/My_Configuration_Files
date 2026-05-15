@@ -9,26 +9,76 @@ end
 export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 export MANROFFOPT="-c"
 
-    #Aliases
-alias ls="lsd"
-alias lls="lsd -lh"
-alias lsa="lsd -alh"
-alias lst="lsd --tree"
-alias cat="bat"
-alias top="btop"
-alias vi="nvim"
-alias svi="sudo nvim"
-alias syu="sudo paru -Syy && flatpak update"
-alias ins="sudo pacman -S"
-alias rem="sudo pacman -Rs"
-alias cd="z"
-alias x="exit"
-alias c="clear"
-alias fed="fresh"
-alias sfed="sudo fresh"
-alias find="fd"
-alias grep="rg"
-alias weather="wttr 'greenwood, indiana'"
+### Aliases ###
+
+# root priveleges
+alias doas="doas --"
+
+# navigation
+alias cd='z'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias .3='cd ../../..'
+alias .4='cd ../../../..'
+alias .5='cd ../../../../..'
+
+# vim and emacs
+alias vim="nvim"
+alias em="/usr/bin/emacs -nw"
+alias emacs="emacsclient -c -a 'emacs'"
+
+# pacman and paru
+alias pacsyu='sudo pacman -Syyu'                 # update only standard pkgs
+alias parusua="paru -Sua --noconfirm"            # update only AUR pkgs
+alias parusyu="paru -Syu --noconfirm"            # update both standard pkgs and AUR pkgs
+alias unlock="sudo rm /var/lib/pacman/db.lck"    # remove pacman lock
+alias cleanup='sudo pacman -Rns $(pacman -Qtdq)' # remove orphaned packages
+
+# get fastest mirrrors
+alias mirror="sudo reflector -f 30 -l 30 --number 10 --verbose --save /etc/pacman.d/mirrorlist"
+alias mirrord="sudo reflector --latest 50 --number 20 --sort delay --save /etc/pacman.d/mirrorlist"
+alias mirrors="sudo reflector --latest 50 --number 20 --sort score --save /etc/pacman.d/mirrorlist"
+alias mirrora="sudo reflector --latest 50 --number 20 --sort age --save /etc/pacman.d/mirrorlist"
+
+# changing ls to lsd
+alias ls='lsd -lh --group-directories-first' # my preferred listing
+alias la='lsd -a --group-directories-first' # all files and directories
+alias ll='lsd -ls --group-directories-first' # long format
+alias lt='lsd --tree --group-directories-first' # tree listing
+alias l.='lsd -a | egrep "^/."'
+
+# colorize grep output (good for log files)
+alias grep='grep --color=auto'
+alias egrep='egrep --color=auto'
+alias fgrep='fgrep --color=auto'
+
+# adding flags
+alias cp="cp -i" # confirm before overwriting somethin
+alias df='df -h' # human-readable sizes
+alias free='free -m' #show sizes in MB
+
+# change top to btop
+alias top='btop'
+
+# git
+alias addup='git add -u'
+alias addall='git add .'
+alias branch='git branch'
+alias checkout='git checkout'
+alias commit='git commit -m'
+alias fetch='git fetch'
+alias pull='git pull origin'
+alias push='git push origin'
+alias tap='git tag'
+alias newtag='git tag -a'
+
+# shutdown and reboot
+alias ssn="sudo shutdown now"
+alias sr="sudo reboot"
+
+# get error messages from Journalctl
+alias jctl="journalctl -p 3 -xb"
+
 end
 starship init fish | source
 zoxide init fish | source
