@@ -28,6 +28,8 @@ alias em="/usr/bin/emacs -nw"
 alias emacs="emacsclient -c -a 'emacs'"
 
 # pacman and paru
+alias install='sudo pacman -S'
+alias remove='sudo pacman -Rs'
 alias pacsyu='sudo pacman -Syyu'                 # update only standard pkgs
 alias parusua="paru -Sua --noconfirm"            # update only AUR pkgs
 alias parusyu="paru -Syu --noconfirm"            # update both standard pkgs and AUR pkgs
