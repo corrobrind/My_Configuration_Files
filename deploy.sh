@@ -1,4 +1,4 @@
-#!/bin/bash/
+#!/bin/bash
 
 # Copy dot files to proper location
 cp -r /home/corey/Projects/My_Configuration_Files/fastfetch ~/.config
