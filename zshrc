@@ -6,6 +6,8 @@ unsetopt beep
 bindkey -e
 # End of lines configured by zsh-newuser-install
 
+#Zoxide
+eval "$(zoxide init zsh)"
 #Run on start
 fastfetch
 
