@@ -64,6 +64,9 @@ alias free='free -m' #show sizes in MB
 # change top to btop
 alias top='btop'
 
+# change cat to bat
+alias cat="bat"
+
 # git
 alias addup='git add -u'
 alias addall='git add .'
