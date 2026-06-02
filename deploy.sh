@@ -7,6 +7,6 @@ cp -r /home/corey/Projects/My_Configuration_Files/kitty ~/.config
 cp -r /home/corey/Projects/My_Configuration_Files/Wallpapers ~/Pictures
 cp /home/corey/Projects/My_Configuration_Files/bashrc ~/.bashrc
 cp /home/corey/Projects/My_Configuration_Files/starship.toml ~/.config
-cp /home/corey/Projects/My_Configuration_Files/tmux.conf ~/.config
+cp /home/corey/Projects/My_Configuration_Files/tmux.conf ~/.tmux.conf
 cp /home/corey/Projects/My_Configuration_Files/xonshrc ~/.xonshrc
 cp /home/corey/Projects/My_Configuration_Files/zshrc ~/.zshrc
