@@ -86,6 +86,11 @@ alias sr="sudo reboot"
 # get error messages from Journalctl
 alias jctl="journalctl -p 3 -xb"
 
+# fun applications
+alias cmatrix="cmatrix -au 2"
+alias nyan="nyancat -ns"
+alias fortune="fortune -o | cowsay | lolcat"
+
 end
 starship init fish | source
 zoxide init fish | source
