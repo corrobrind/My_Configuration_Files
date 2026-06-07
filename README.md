@@ -1,11 +1,7 @@
 # My_Configuration_Files
 Place to upload my Configuration files.
 
-Configuration files for:
-BASH
-FISH
-Kitty Terminal
-Fastfetch
+Configuration files for BASH, FISH, Kitty, Terminal and Fastfetch.
 
 Also includes collection of desktop wallpapers.
 
