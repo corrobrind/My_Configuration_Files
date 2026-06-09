@@ -4,7 +4,8 @@
 cp -r /home/corey/Projects/My_Configuration_Files/fastfetch ~/.config
 cp -r /home/corey/Projects/My_Configuration_Files/fish ~/.config
 cp -r /home/corey/Projects/My_Configuration_Files/kitty ~/.config
-cp -r /home/corey/Projects/My_Configuration_Files/Wallpapers ~/Pictures
+sudo cp -r ~/Projects/My_Configuration_Files/Wallpapers/Anime /usr/share/wallpapers
+sudo cp -r ~/Projects/My_Configuration_Files/Wallpapers/"Painted Landscapes" /usr/share/wallpapers
 cp /home/corey/Projects/My_Configuration_Files/bashrc ~/.bashrc
 cp /home/corey/Projects/My_Configuration_Files/starship.toml ~/.config
 cp /home/corey/Projects/My_Configuration_Files/tmux.conf ~/.tmux.conf
