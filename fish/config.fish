@@ -21,9 +21,12 @@ alias ...='cd ../..'
 alias .3='cd ../../..'
 alias .4='cd ../../../..'
 alias .5='cd ../../../../..'
+alias q='exit'
+alias c='clear'
 
 # vim and emacs
 alias vim="nvim"
+alias svi="sudo nvim"
 alias em="/usr/bin/emacs -nw"
 alias emacs="emacsclient -c -a 'emacs'"
 
