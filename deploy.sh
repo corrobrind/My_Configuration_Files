@@ -13,3 +13,4 @@ cp ~/Projects/My_Configuration_Files/starship.toml ~/.config
 cp ~/Projects/My_Configuration_Files/tmux.conf ~/.tmux.conf
 cp ~/Projects/My_Configuration_Files/xonshrc ~/.xonshrc
 cp ~/Projects/My_Configuration_Files/zshrc ~/.zshrc
+cd ~/Projects/My_Configuration_Files/kglobalshortcutsrc ~/.config/kglobalshortcutsrc
