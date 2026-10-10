@@ -70,6 +70,9 @@ alias top='btop'
 # change cat to bat
 alias cat="bat"
 
+# change df to duf
+alias df='duf'
+
 # git
 alias addup='git add -u'
 alias addall='git add .'
