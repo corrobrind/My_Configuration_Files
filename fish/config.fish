@@ -4,7 +4,7 @@ function fish_greeting
   if status is-interactive
     fastfetch --config $HOME/.config/fastfetch/config.jsonc
  end
-end   
+end
 
 export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 export MANROFFOPT="-c"
@@ -13,6 +13,17 @@ export MANROFFOPT="-c"
 
 # root priveleges
 alias doas="doas --"
+
+# Alias's to modified commands
+alias cp='cp -i'
+alias mv='mv -i'
+alias rm='trash -v'
+alias mkdir='mkdir -p'
+alias ps='ps auxf'
+alias ping='ping -c 10'
+alias less='less -R'
+alias multitail='multitail --no-repeat -c'
+alias freshclam='sudo freshclam'
 
 # navigation
 alias cd='z'
@@ -27,19 +38,15 @@ alias c='clear'
 # vim and emacs
 alias vim="nvim"
 alias svi="sudo nvim"
+alias vis='nvim "+set si"'
 alias em="/usr/bin/emacs -nw"
 alias emacs="emacsclient -c -a 'emacs'"
 
 # pacman and paru
-alias install='sudo pacman -S'
-alias remove='sudo pacman -Rs'
-alias pacsyu='sudo pacman -Syyu'                 # update only standard pkgs
-alias parusua="paru -Sua --noconfirm"            # update only AUR pkgs
-alias parusyu="paru -Syu --noconfirm"            # update both standard pkgs and AUR pkgs
-alias flatup='flatpak update'			 # update flatpaks
-alias upall="paru -Syu --noconfirm && flatpak update"
-alias unlock="sudo rm /var/lib/pacman/db.lck"    # remove pacman lock
-alias cleanup='sudo pacman -Rns $(pacman -Qtdq)' # remove orphaned packages
+alias install='sudo dnf install'
+alias remove='sudo dnf remove'
+alias upall="sudo dnf upgrade && flatpak update"
+alias cleanup='sudo dnf autoremove && sudo dnf clean all ' # remove orphaned packages and clean cache
 
 # get fastest mirrrors
 alias mirror="sudo reflector -f 30 -l 30 --number 10 --verbose --save /etc/pacman.d/mirrorlist"
