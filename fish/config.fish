@@ -8,7 +8,7 @@ end
 
 export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 export MANROFFOPT="-c"
-
+set -x STARSHIP_CONFIG ~/.config/starship_fish.toml
 ### Aliases ###
 
 # root priveleges
@@ -32,7 +32,7 @@ alias ...='cd ../..'
 alias .3='cd ../../..'
 alias .4='cd ../../../..'
 alias .5='cd ../../../../..'
-alias q='exit'
+alias x='exit'
 alias c='clear'
 
 # vim and emacs
