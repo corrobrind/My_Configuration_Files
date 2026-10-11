@@ -29,6 +29,7 @@ elif [[ "$DISTRO" == "cachyos" ]]; then
 elif [[ "$DISTRO" == "fedora" ]]; then
     echo "Running Fedora specific commands"
     cp -r ~/Projects/My_Configuration_Files/config_fedora.fish ~/.config/fish/config.fish
+    sudo cp -r ~/Projects/My_Configuration_Files/dnf.conf /etc/dnf/dnf.conf
   else
     echo "Unknown distribution"
 fi
