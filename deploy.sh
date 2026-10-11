@@ -9,7 +9,8 @@ sudo cp -r ~/Projects/My_Configuration_Files/Wallpapers/"Painted Landscapes" /us
 sudo cp -r ~/Projects/My_Configuration_Files/Wallpapers/"Video Games" /usr/share/wallpapers
 sudo cp -r ~/Projects/My_Configuration_Files/"Account Avatars"/avatar.png /var/lib/AccountsService/icons/corey.png
 cp ~/Projects/My_Configuration_Files/bashrc ~/.bashrc
-cp ~/Projects/My_Configuration_Files/starship.toml ~/.config
+cp ~/Projects/My_Configuration_Files/starship_bash.toml ~/.config
+cp ~/Projects/My_Configuration_Files/starship_fish.toml ~/.config
 cp ~/Projects/My_Configuration_Files/tmux.conf ~/.tmux.conf
 cp ~/Projects/My_Configuration_Files/xonshrc ~/.xonshrc
 cp ~/Projects/My_Configuration_Files/zshrc ~/.zshrc
