@@ -22,13 +22,13 @@ if [[ "$DISTRO" == "ubuntu" ]]; then
     echo "Running Ubuntu specific commands"
 elif [[ "$DISTRO" == "arch" ]]; then
     echo "Running Arch Linux specific commands"
-    cp -r ~/Projects/My_Configuration_Files/fish/config_arch.fish ~/.config/fish/config.fish
+    cp -r ~/Projects/My_Configuration_Files/config_arch.fish ~/.config/fish/config.fish
 elif [[ "$DISTRO" == "cachyos" ]]; then
     echo "Running Cachyos specific commands"
-    cp -r ~/Projects/My_Configuration_Files/fish/config_arch.fish ~/.config/fish/config.fish
+    cp -r ~/Projects/My_Configuration_Files/config_arch.fish ~/.config/fish/config.fish
 elif [[ "$DISTRO" == "fedora" ]]; then
     echo "Running Fedora specific commands"
-    cp -r ~/Projects/My_Configuration_Files/fish/config_fedora.fish ~/.config/fish/config.fish
+    cp -r ~/Projects/My_Configuration_Files/config_fedora.fish ~/.config/fish/config.fish
   else
     echo "Unknown distribution"
 fi
