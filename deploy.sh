@@ -2,7 +2,6 @@
 
 # Copy dot files to proper location
 cp -r ~/Projects/My_Configuration_Files/fastfetch ~/.config
-cp -r ~/Projects/My_Configuration_Files/fish ~/.config
 cp -r ~/Projects/My_Configuration_Files/kitty ~/.config
 sudo cp -r ~/Projects/My_Configuration_Files/Wallpapers/Anime /usr/share/wallpapers
 sudo cp -r ~/Projects/My_Configuration_Files/Wallpapers/"Painted Landscapes" /usr/share/wallpapers
@@ -22,11 +21,14 @@ read -p "Enter your Linux distro (ubuntu/arch/cachyos/fedora): " DISTRO
 if [[ "$DISTRO" == "ubuntu" ]]; then
     echo "Running Ubuntu specific commands"
 elif [[ "$DISTRO" == "arch" ]]; then
-    echo "Running Rocky Linux specific commands"
+    echo "Running Arch Linux specific commands"
+    cp -r ~/Projects/My_Configuration_Files/fish/config_arch.fish ~/.config/fish/config.fish
 elif [[ "$DISTRO" == "cachyos" ]]; then
     echo "Running Cachyos specific commands"
+    cp -r ~/Projects/My_Configuration_Files/fish/config_arch.fish ~/.config/fish/config.fish
 elif [[ "$DISTRO" == "fedora" ]]; then
     echo "Running Fedora specific commands"
+    cp -r ~/Projects/My_Configuration_Files/fish/config_fedora.fish ~/.config/fish/config.fish
   else
     echo "Unknown distribution"
 fi
