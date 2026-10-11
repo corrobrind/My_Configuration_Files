@@ -15,3 +15,19 @@ cp ~/Projects/My_Configuration_Files/tmux.conf ~/.tmux.conf
 cp ~/Projects/My_Configuration_Files/xonshrc ~/.xonshrc
 cp ~/Projects/My_Configuration_Files/zshrc ~/.zshrc
 cd ~/Projects/My_Configuration_Files/kglobalshortcutsrc ~/.config/kglobalshortcutsrc
+
+#deploy bashrc and fish depending on distro
+read -p "Enter your Linux distro (ubuntu/arch/cachyos/fedora): " DISTRO
+
+if [[ "$DISTRO" == "ubuntu" ]]; then
+    echo "Running Ubuntu specific commands"
+elif [[ "$DISTRO" == "arch" ]]; then
+    echo "Running Rocky Linux specific commands"
+elif [[ "$DISTRO" == "cachyos" ]]; then
+    echo "Running Cachyos specific commands"
+elif [[ "$DISTRO" == "fedora" ]]; then
+    echo "Running Fedora specific commands"
+  else
+    echo "Unknown distribution"
+fi
+
