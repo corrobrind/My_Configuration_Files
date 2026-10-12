@@ -100,7 +100,7 @@ alias sr="sudo reboot"
 alias jctl="journalctl -p 3 -xb"
 
 # fun applications
-alias cmatrix="cmatrix -au 2"
+alias umatrix="unimatrix --speed 90"
 alias nyan="nyancat -ns"
 alias fortune="fortune -o | cowsay | lolcat"
 
