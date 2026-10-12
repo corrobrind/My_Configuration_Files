@@ -42,11 +42,11 @@ alias vis='nvim "+set si"'
 alias em="/usr/bin/emacs -nw"
 alias emacs="emacsclient -c -a 'emacs'"
 
-# pacman and paru
-alias install='sudo dnf install'
-alias remove='sudo dnf remove'
-alias upall="sudo dnf upgrade && flatpak update"
-alias cleanup='sudo dnf autoremove && sudo dnf clean all ' # remove orphaned packages and clean cache
+# apt commands
+alias install='sudo apt update && sudo apt install'
+alias remove='sudo apt update && sudo apt remove'
+alias upall="sudo apt update && sudo apt upgrade"
+alias cleanup='sudo apt autoremove && sudo apt-get clean all ' # remove orphaned packages and clean cache
 
 # get fastest mirrrors
 alias mirror="sudo reflector -f 30 -l 30 --number 10 --verbose --save /etc/pacman.d/mirrorlist"

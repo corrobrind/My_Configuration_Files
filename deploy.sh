@@ -20,6 +20,7 @@ read -p "Enter your Linux distro (ubuntu/arch/cachyos/fedora): " DISTRO
 
 if [[ "$DISTRO" == "ubuntu" ]]; then
     echo "Running Ubuntu specific commands"
+cp -r ~/Projects/My_Configuration_Files/config_ubuntu.fist ~/.config/fish/config.fish
 elif [[ "$DISTRO" == "arch" ]]; then
     echo "Running Arch Linux specific commands"
     cp -r ~/Projects/My_Configuration_Files/config_arch.fish ~/.config/fish/config.fish
