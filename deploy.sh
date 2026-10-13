@@ -20,17 +20,28 @@ read -p "Enter your Linux distro (ubuntu/arch/cachyos/fedora): " DISTRO
 
 if [[ "$DISTRO" == "ubuntu" ]]; then
     echo "Running Ubuntu specific commands"
-cp -r ~/Projects/My_Configuration_Files/config_ubuntu.fist ~/.config/fish/config.fish
+    cp -r ~/Projects/My_Configuration_Files/config_ubuntu.fist ~/.config/fish/config.fish
+    sudo apt update && sudo apt install fastfetch btop bat zoxide tealdeer asciiquarium nyancat
+    tldr --update
 elif [[ "$DISTRO" == "arch" ]]; then
     echo "Running Arch Linux specific commands"
     cp -r ~/Projects/My_Configuration_Files/config_arch.fish ~/.config/fish/config.fish
+    sudo pacman -Syu
+    sudo pacman -S fastfetch btop bat zoxide starship tealdeer asciiquarium nyancat
+    tldr --update
 elif [[ "$DISTRO" == "cachyos" ]]; then
     echo "Running Cachyos specific commands"
     cp -r ~/Projects/My_Configuration_Files/config_arch.fish ~/.config/fish/config.fish
+    sudo pacman -Syu
+    sudo pacman -S fastfetch btop bat zoxide starship tealdeer asciiquarium nyancat
+    tldr --update
 elif [[ "$DISTRO" == "fedora" ]]; then
     echo "Running Fedora specific commands"
     cp -r ~/Projects/My_Configuration_Files/config_fedora.fish ~/.config/fish/config.fish
     sudo cp -r ~/Projects/My_Configuration_Files/dnf.conf /etc/dnf/dnf.conf
+    sudo dnf upgrade
+    sudo dnf install fastfetch btop bat zoxide tealdeer asciiquarium nyancat
+    tldr --update
   else
     echo "Unknown distribution"
 fi
