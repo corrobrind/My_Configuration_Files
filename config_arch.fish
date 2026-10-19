@@ -44,7 +44,7 @@ alias emacs="emacsclient -c -a 'emacs'"
 
 # pacman and paru
 alias install='sudo pacman -S'
-alias remove='sudo pacman -R'
+alias remove='sudo pacman -Rs'
 alias upall="sudo pacman -Syu && flatpak update"
 alias cleanup='sudo pacman -Rns $(pacman -Qdtq)' # remove orphaned packages
 alias paccache='sudo paccache -r'

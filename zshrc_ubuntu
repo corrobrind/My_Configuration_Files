@@ -26,13 +26,13 @@ alias lls="lsd -lh"
 alias lsa="lsd -alh"
 alias lst="lsd --tree"
 alias cat="bat"
-alias top="glances"
+alias top="btop"
 alias svi="sudo nvim"
 alias fortune="fortune-cm.fortune"
-alias syu="sudo dnf update -y --refresh"
+alias upall="sudo apt upgrade && sudo apt update && flatpak update"
 alias fpu="flatpak update"
-alias ins="sudo dnf install"
-alias rem="sudo dnf remove"
+alias install="sudo ap install"
+alias remove="sudo apt remove"
 alias matrix="unimatrix -afs 95"
 alias cdh="cd ~"
 alias cdr="cd /"
@@ -42,4 +42,5 @@ alias c="clear"
 source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 source $HOME/zsh-autocomplete/zsh-autocomplete.plugin.zsh
+
 
