@@ -29,7 +29,7 @@ case "$DISTRO" in
     ubuntu)
         echo "Running Ubuntu specific commands"
         sudo apt update
-        sudo apt install -y fish kitty fastfetch btop bat zoxide tealdeer asciiquarium nyancat
+        sudo apt install -y fish kitty fastfetch btop bat zoxide tealdeer tmux asciiquarium nyancat
         tldr --update || true
 
         while true; do
@@ -66,7 +66,7 @@ case "$DISTRO" in
 
         sudo cp -r "$BASE_DIR/dnf.conf" /etc/dnf/dnf.conf
         sudo dnf upgrade -y
-        sudo dnf install -y fish kitty fastfetch btop bat zoxide tealdeer asciiquarium nyancat
+        sudo dnf install -y fish kitty fastfetch btop bat zoxide tealdeer tmux asciiquarium nyancat
         tldr --update || true
         ;;
 
