@@ -1,48 +1,79 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Copy dot files to proper location
-cp -r ~/Projects/My_Configuration_Files/fastfetch ~/.config
-cp -r ~/Projects/My_Configuration_Files/kitty ~/.config
-sudo cp -r ~/Projects/My_Configuration_Files/Wallpapers/Anime /usr/share/wallpapers
-sudo cp -r ~/Projects/My_Configuration_Files/Wallpapers/"Painted Landscapes" /usr/share/wallpapers
-sudo cp -r ~/Projects/My_Configuration_Files/Wallpapers/"Video Games" /usr/share/wallpapers
-sudo cp -r ~/Projects/My_Configuration_Files/"Account Avatars"/avatar.png /var/lib/AccountsService/icons/corey.png
-cp ~/Projects/My_Configuration_Files/bashrc ~/.bashrc
-cp ~/Projects/My_Configuration_Files/starship_bash.toml ~/.config
-cp ~/Projects/My_Configuration_Files/starship_fish.toml ~/.config
-cp ~/Projects/My_Configuration_Files/tmux.conf ~/.tmux.conf
-cp ~/Projects/My_Configuration_Files/xonshrc ~/.xonshrc
-cp ~/Projects/My_Configuration_Files/zshrc ~/.zshrc
-cd ~/Projects/My_Configuration_Files/kglobalshortcutsrc ~/.config/kglobalshortcutsrc
+BASE_DIR="$HOME/Projects/My_Configuration_Files"
+CONFIG_DIR="$HOME/.config"
+FISH_CONFIG_DIR="$CONFIG_DIR/fish"
 
-#deploy bashrc and fish depending on distro
-read -p "Enter your Linux distro (ubuntu/arch/cachyos/fedora): " DISTRO
+mkdir -p "$CONFIG_DIR" "$FISH_CONFIG_DIR"
+sudo mkdir -p /usr/share/wallpapers /var/lib/AccountsService/icons
 
-if [[ "$DISTRO" == "ubuntu" ]]; then
-    echo "Running Ubuntu specific commands"
-    cp -r ~/Projects/My_Configuration_Files/config_ubuntu.fist ~/.config/fish/config.fish
-    sudo apt update && sudo apt install fastfetch btop bat zoxide tealdeer asciiquarium nyancat
-    tldr --update
-elif [[ "$DISTRO" == "arch" ]]; then
-    echo "Running Arch Linux specific commands"
-    cp -r ~/Projects/My_Configuration_Files/config_arch.fish ~/.config/fish/config.fish
-    sudo pacman -Syu
-    sudo pacman -S fastfetch btop bat zoxide starship tealdeer asciiquarium nyancat
-    tldr --update
-elif [[ "$DISTRO" == "cachyos" ]]; then
-    echo "Running Cachyos specific commands"
-    cp -r ~/Projects/My_Configuration_Files/config_arch.fish ~/.config/fish/config.fish
-    sudo pacman -Syu
-    sudo pacman -S fastfetch btop bat zoxide starship tealdeer asciiquarium nyancat
-    tldr --update
-elif [[ "$DISTRO" == "fedora" ]]; then
-    echo "Running Fedora specific commands"
-    cp -r ~/Projects/My_Configuration_Files/config_fedora.fish ~/.config/fish/config.fish
-    sudo cp -r ~/Projects/My_Configuration_Files/dnf.conf /etc/dnf/dnf.conf
-    sudo dnf upgrade
-    sudo dnf install fastfetch btop bat zoxide tealdeer asciiquarium nyancat
-    tldr --update
-  else
-    echo "Unknown distribution"
-fi
+# Copy dot files to their appropriate locations.
+cp -r "$BASE_DIR/fastfetch" "$CONFIG_DIR/"
+cp -r "$BASE_DIR/kitty" "$CONFIG_DIR/"
+
+sudo cp -r "$BASE_DIR/Wallpapers/Anime" /usr/share/wallpapers/
+sudo cp -r "$BASE_DIR/Wallpapers/Painted Landscapes" /usr/share/wallpapers/
+sudo cp -r "$BASE_DIR/Wallpapers/Video Games" /usr/share/wallpapers/
+sudo cp "$BASE_DIR/Account Avatars/avatar.png" /var/lib/AccountsService/icons/corey.png
+
+cp "$BASE_DIR/starship_bash.toml" "$CONFIG_DIR/"
+cp "$BASE_DIR/starship_fish.toml" "$CONFIG_DIR/"
+cp "$BASE_DIR/tmux.conf" "$HOME/.tmux.conf"
+cp "$BASE_DIR/kglobalshortcutsrc" "$CONFIG_DIR/kglobalshortcutsrc"
+
+read -p "Enter your Linux distro (ubuntu/arch/fedora): " DISTRO
+DISTRO="${DISTRO,,}"
+
+case "$DISTRO" in
+    ubuntu)
+        echo "Running Ubuntu specific commands"
+        sudo apt update
+        sudo apt install -y fish kitty fastfetch btop bat zoxide tealdeer asciiquarium nyancat
+        tldr --update || true
+
+        while true; do
+            read -p "Do you want to copy configuration files for fish and bash (yes/no)? " yn
+            case "${yn,,}" in
+                yes)
+                    cp "$BASE_DIR/config_ubuntu.fish" "$FISH_CONFIG_DIR/config.fish"
+                    cp "$BASE_DIR/bashrc" "$HOME/.bashrc"
+                    break
+                    ;;
+                no)
+                    echo "Exiting the script."
+                    exit 0
+                    ;;
+                *)
+                    echo "Invalid response. Please enter yes or no."
+                    ;;
+            esac
+        done
+        ;;
+
+    arch)
+        echo "Running Arch Linux specific commands"
+        cp "$BASE_DIR/config_arch.fish" "$FISH_CONFIG_DIR/config.fish"
+
+        sudo pacman -Syu --noconfirm
+        sudo pacman -S --noconfirm fish kitty fastfetch btop bat zoxide starship tealdeer asciiquarium nyancat
+        tldr --update || true
+        ;;
+
+    fedora)
+        echo "Running Fedora specific commands"
+        cp "$BASE_DIR/config_fedora.fish" "$FISH_CONFIG_DIR/config.fish"
+
+        sudo cp -r "$BASE_DIR/dnf.conf" /etc/dnf/dnf.conf
+        sudo dnf upgrade -y
+        sudo dnf install -y fish kitty fastfetch btop bat zoxide tealdeer asciiquarium nyancat
+        tldr --update || true
+        ;;
+
+    *)
+        echo "Unknown distribution"
+        exit 1
+        ;;
+esac
+
 
