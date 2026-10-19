@@ -45,7 +45,7 @@ case "$DISTRO" in
             case "${yn,,}" in
                 yes)
                     cp "$BASE_DIR/config_ubuntu.fish" "$FISH_CONFIG_DIR/config.fish"
-                    cp "$BASE_DIR/bashrc" "$HOME/.bashrc"
+                    cp "$BASE_DIR/bashrc_ubuntu" "$HOME/.bashrc"
                     break
                     ;;
                 no)
@@ -62,7 +62,7 @@ case "$DISTRO" in
     arch)
         echo "Running Arch Linux specific commands"
         cp "$BASE_DIR/config_arch.fish" "$FISH_CONFIG_DIR/config.fish"
-
+        cp "$BASE_DIR/bashrc_arch" "$HOME/.bashrc"
         sudo pacman -Syu --noconfirm
         sudo pacman -S --noconfirm fish kitty fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat
         tldr --update || true
@@ -71,7 +71,7 @@ case "$DISTRO" in
     fedora)
         echo "Running Fedora specific commands"
         cp "$BASE_DIR/config_fedora.fish" "$FISH_CONFIG_DIR/config.fish"
-
+        cp "$BASE_DIR/bashrc_fedora" "$HOME/.bashrc"
         sudo cp -r "$BASE_DIR/dnf.conf" /etc/dnf/dnf.conf
         sudo dnf upgrade -y
         sudo dnf copr enable -y atim/starship
