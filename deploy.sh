@@ -5,6 +5,17 @@ BASE_DIR="$HOME/Projects/My_Configuration_Files"
 CONFIG_DIR="$HOME/.config"
 FISH_CONFIG_DIR="$CONFIG_DIR/fish"
 
+read -r -p "Enter your Linux distro (ubuntu/arch/fedora): " DISTRO
+DISTRO="${DISTRO,,}"
+
+case "$DISTRO" in
+    ubuntu|arch|fedora) ;;
+    *)
+        echo "Unknown distribution: $DISTRO" >&2
+        exit 1
+        ;;
+esac
+
 mkdir -p "$CONFIG_DIR" "$FISH_CONFIG_DIR"
 sudo mkdir -p /usr/share/wallpapers /var/lib/AccountsService/icons
 
@@ -22,14 +33,11 @@ cp "$BASE_DIR/starship_fish.toml" "$CONFIG_DIR/"
 cp "$BASE_DIR/tmux.conf" "$HOME/.tmux.conf"
 cp "$BASE_DIR/kglobalshortcutsrc" "$CONFIG_DIR/kglobalshortcutsrc"
 
-read -p "Enter your Linux distro (ubuntu/arch/fedora): " DISTRO
-DISTRO="${DISTRO,,}"
-
 case "$DISTRO" in
     ubuntu)
         echo "Running Ubuntu specific commands"
         sudo apt update
-        sudo apt install -y fish kitty fastfetch btop bat zoxide tealdeer tmux asciiquarium nyancat
+        sudo apt install -y fish kitty fastfetch btop bat zoxide tealdeer tmux starship asciiquarium nyancat
         tldr --update || true
 
         while true; do
@@ -56,7 +64,7 @@ case "$DISTRO" in
         cp "$BASE_DIR/config_arch.fish" "$FISH_CONFIG_DIR/config.fish"
 
         sudo pacman -Syu --noconfirm
-        sudo pacman -S --noconfirm fish kitty fastfetch btop bat zoxide starship tealdeer asciiquarium nyancat
+        sudo pacman -S --noconfirm fish kitty fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat
         tldr --update || true
         ;;
 
@@ -66,7 +74,8 @@ case "$DISTRO" in
 
         sudo cp -r "$BASE_DIR/dnf.conf" /etc/dnf/dnf.conf
         sudo dnf upgrade -y
-        sudo dnf install -y fish kitty fastfetch btop bat zoxide tealdeer tmux asciiquarium nyancat
+        sudo dnf copr enable atim/starship
+        sudo dnf install -y fish kitty fastfetch btop bat zoxide tealdeer tmux starship asciiquarium nyancat
         tldr --update || true
         ;;
 
