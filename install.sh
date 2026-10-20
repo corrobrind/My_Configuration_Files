@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+#set working directories
 BASE_DIR="$HOME/Projects/My_Configuration_Files"
 CONFIG_DIR="$HOME/.config"
 FISH_CONFIG_DIR="$CONFIG_DIR/fish"
 
+#prompts user to declare which linux distro is being used
 read -r -p "Enter your Linux distro (ubuntu/arch/fedora): " DISTRO
 DISTRO="${DISTRO,,}"
 
@@ -16,6 +18,7 @@ case "$DISTRO" in
         ;;
 esac
 
+#creates fish shell, wallpaper directories and account icon directories
 mkdir -p "$CONFIG_DIR" "$FISH_CONFIG_DIR"
 sudo mkdir -p /usr/share/wallpapers /var/lib/AccountsService/icons
 
@@ -33,6 +36,7 @@ cp "$BASE_DIR/starship_fish.toml" "$CONFIG_DIR/"
 cp "$BASE_DIR/tmux.conf" "$HOME/.tmux.conf"
 cp "$BASE_DIR/kglobalshortcutsrc" "$CONFIG_DIR/kglobalshortcutsrc"
 
+#installs required packages and deploys configuration files determined by distro choice
 case "$DISTRO" in
     ubuntu)
         echo "Running Ubuntu specific commands"
