@@ -79,7 +79,7 @@ case "$DISTRO" in
         sudo cp -r "$BASE_DIR/dnf.conf" /etc/dnf/dnf.conf
         sudo dnf upgrade -y
         sudo dnf copr enable -y atim/starship
-        sudo dnf install -y fish kitty fastfetch btop bat zoxide tealdeer tmux starship asciiquarium nyancat
+        sudo dnf install -y fish kitty fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat
         tldr --update || true
         ;;
 
