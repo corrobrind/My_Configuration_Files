@@ -43,6 +43,8 @@ case "$DISTRO" in
         sudo apt update
         sudo apt install -y fish kitty fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat
         tldr --update || true
+	zoxide init bash
+	zoxide init fish
 
         while true; do
             read -p "Do you want to copy configuration files for fish and bash (yes/no)? " yn
@@ -70,6 +72,8 @@ case "$DISTRO" in
         sudo pacman -Syu --noconfirm
         sudo pacman -S --noconfirm fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 pipx
         tldr --update || true
+	zoxide init bash
+	zoxide init fish
 	pipx install konsave
         ;;
 
@@ -80,8 +84,11 @@ case "$DISTRO" in
         sudo cp -r "$BASE_DIR/dnf.conf" /etc/dnf/dnf.conf
         sudo dnf upgrade -y
         sudo dnf copr enable -y atim/starship
-        sudo dnf install -y fish lsd qtpass kitty fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 pipx
+	sudo dnf copr enable aquacash5/nerd-fonts
+        sudo dnf install -y fish lsd qtpass kitty fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 pipx fira-code-nerd-fonts
         tldr --update || true
+	zoxide init bash
+	zoxide init fish
 	pipx install konsave
         ;;
 
