@@ -41,7 +41,7 @@ case "$DISTRO" in
     ubuntu)
         echo "Running Ubuntu specific commands"
         sudo apt update
-        sudo apt install -y fish kitty fastfetch btop lsd bat zoxide tealdeer tmux starship asciiquarium nyancat
+        sudo apt install -y fish kitty fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat
         tldr --update || true
 
         while true; do
@@ -68,7 +68,7 @@ case "$DISTRO" in
         cp "$BASE_DIR/config_arch.fish" "$FISH_CONFIG_DIR/config.fish"
         cp "$BASE_DIR/bashrc_arch" "$HOME/.bashrc"
         sudo pacman -Syu --noconfirm
-        sudo pacman -S --noconfirm fish kitty lsd fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat
+        sudo pacman -S --noconfirm fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat
         tldr --update || true
         ;;
 
@@ -79,7 +79,7 @@ case "$DISTRO" in
         sudo cp -r "$BASE_DIR/dnf.conf" /etc/dnf/dnf.conf
         sudo dnf upgrade -y
         sudo dnf copr enable -y atim/starship
-        sudo dnf install -y fish lsd kitty fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat
+        sudo dnf install -y fish lsd qtpass kitty fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat
         tldr --update || true
         ;;
 
