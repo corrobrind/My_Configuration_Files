@@ -42,6 +42,9 @@ case "$DISTRO" in
         echo "Running Ubuntu specific commands"
         sudo apt update
         sudo apt install -y fish kitty fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat
+	mkdir -p ~/.local/bin
+        curl -L https://raw.githubusercontent.com/will8211/unimatrix/master/unimatrix.py -o ~/.local/bin/unimatrix
+        chmod a+rx ~/.local/bin/unimatrix
         tldr --update || true
 	zoxide init bash
 	zoxide init fish
@@ -71,6 +74,9 @@ case "$DISTRO" in
         cp "$BASE_DIR/bashrc_arch" "$HOME/.bashrc"
         sudo pacman -Syu --noconfirm
         sudo pacman -S --noconfirm fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 pipx
+	mkdir -p ~/.local/bin
+        curl -L https://raw.githubusercontent.com/will8211/unimatrix/master/unimatrix.py -o ~/.local/bin/unimatrix
+        chmod a+rx ~/.local/bin/unimatrix
         tldr --update || true
 	zoxide init bash
 	zoxide init fish
@@ -90,6 +96,9 @@ case "$DISTRO" in
 	zoxide init bash
 	zoxide init fish
 	pipx install konsave
+	mkdir -p ~/.local/bin
+        curl -L https://raw.githubusercontent.com/will8211/unimatrix/master/unimatrix.py -o ~/.local/bin/unimatrix
+        chmod a+rx ~/.local/bin/unimatrix
         ;;
 
     *)
