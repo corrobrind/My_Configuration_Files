@@ -73,7 +73,7 @@ case "$DISTRO" in
         cp "$BASE_DIR/config_arch.fish" "$FISH_CONFIG_DIR/config.fish"
         cp "$BASE_DIR/bashrc_arch" "$HOME/.bashrc"
         sudo pacman -Syu --noconfirm
-        sudo pacman -S --noconfirm fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 pipx
+        sudo pacman -S --noconfirm fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 pipx ttf-firacode-nerd
 	mkdir -p ~/.local/bin
         curl -L https://raw.githubusercontent.com/will8211/unimatrix/master/unimatrix.py -o ~/.local/bin/unimatrix
         chmod a+rx ~/.local/bin/unimatrix
@@ -81,6 +81,7 @@ case "$DISTRO" in
 	zoxide init bash
 	zoxide init fish
 	pipx install konsave
+	fc-cache -fv
         ;;
 
     fedora)
