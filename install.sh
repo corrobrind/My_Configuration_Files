@@ -7,11 +7,11 @@ CONFIG_DIR="$HOME/.config"
 FISH_CONFIG_DIR="$CONFIG_DIR/fish"
 
 #prompts user to declare which linux distro is being used
-read -r -p "Enter your Linux distro (ubuntu/arch/fedora): " DISTRO
+read -r -p "Enter your Linux distro (ubuntu/arch/fedora/opensuse): " DISTRO
 DISTRO="${DISTRO,,}"
 
 case "$DISTRO" in
-    ubuntu|arch|fedora) ;;
+    ubuntu|arch|fedora|opensuse) ;;
     *)
         echo "Unknown distribution: $DISTRO" >&2
         exit 1
@@ -106,6 +106,25 @@ case "$DISTRO" in
         echo "Unknown distribution"
         exit 1
         ;;
+
+	 opensuse)
+        echo "Running Opensuse specific commands"
+        cp "$BASE_DIR/config_opensuse.fish" "$FISH_CONFIG_DIR/config.fish"
+        cp "$BASE_DIR/bashrc_opensuse" "$HOME/.bashrc"
+        sudo zypper update
+        sudo zypper --non-interactive install fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 pipx
+	sudo zypper install opi
+opi nerd-fonts-firacode
+	mkdir -p ~/.local/bin
+        curl -L https://raw.githubusercontent.com/will8211/unimatrix/master/unimatrix.py -o ~/.local/bin/unimatrix
+        chmod a+rx ~/.local/bin/unimatrix
+        tldr --update || true
+	zoxide init bash
+	zoxide init fish
+	pipx install konsave
+	fc-cache -fv
+        ;;
+
 esac
 
 
