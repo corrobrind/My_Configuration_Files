@@ -35,6 +35,7 @@ cp "$BASE_DIR/starship_bash.toml" "$CONFIG_DIR/"
 cp "$BASE_DIR/starship_fish.toml" "$CONFIG_DIR/"
 cp "$BASE_DIR/tmux.conf" "$HOME/.tmux.conf"
 cp "$BASE_DIR/kglobalshortcutsrc" "$CONFIG_DIR/kglobalshortcutsrc"
+cp "$BASE_DIR/default-wifi-powersave-on.conf" "/etc/NetworkManager/conf.d"
 
 #installs required packages and deploys configuration files determined by distro choice
 case "$DISTRO" in
