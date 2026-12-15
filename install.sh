@@ -2,7 +2,7 @@
 set -euo pipefail
 
 #set working directories
-BASE_DIR="$HOME/Projects/My_Configuration_Files"
+BASE_DIR="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
 CONFIG_DIR="$HOME/.config"
 FISH_CONFIG_DIR="$CONFIG_DIR/fish"
 
