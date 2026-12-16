@@ -15,12 +15,6 @@ setup_shared_tools() {
     chmod 0755 "$LOCAL_BIN_DIR/unimatrix"
 
     tldr --update 2>/dev/null || true
-
-    if command -v plasmashell >/dev/null 2>&1; then
-        pipx install konsave 2>/dev/null || pipx upgrade konsave
-    else
-        echo "KDE Plasma is not installed; skipping Konsave."
-    fi
 }
 
 copy_distro_configs() {
@@ -28,19 +22,19 @@ copy_distro_configs() {
     local bash_config="$2"
 
     while true; do
-        read -r -p "Do you want to copy configuration files for fish and bash (yes/no)? " yn
+        read -r -p "Do you want to copy configuration files for fish and bash (y/yes or n/no)? " yn
         case "${yn,,}" in
-            yes)
+            y|yes)
                 cp "$BASE_DIR/$fish_config" "$FISH_CONFIG_DIR/config.fish"
                 cp "$BASE_DIR/$bash_config" "$HOME/.bashrc"
                 break
                 ;;
-            no)
+            n|no)
                 echo "Skipping bash and fish configuration files."
                 break
                 ;;
             *)
-                echo "Invalid response. Please enter yes or no."
+                echo "Invalid response. Please enter y/yes or n/no."
                 ;;
         esac
     done
@@ -48,19 +42,19 @@ copy_distro_configs() {
 
 copy_starship_configs() {
     while true; do
-        read -r -p "Do you want to copy the Starship configuration TOML files (yes/no)? " yn
+        read -r -p "Do you want to copy the Starship configuration TOML files (y/yes or n/no)? " yn
         case "${yn,,}" in
-            yes)
+            y|yes)
                 cp "$BASE_DIR/starship_bash.toml" "$CONFIG_DIR/"
                 cp "$BASE_DIR/starship_fish.toml" "$CONFIG_DIR/"
                 break
                 ;;
-            no)
+            n|no)
                 echo "Skipping Starship configuration TOML files."
                 break
                 ;;
             *)
-                echo "Invalid response. Please enter yes or no."
+                echo "Invalid response. Please enter y/yes or n/no."
                 ;;
         esac
     done
@@ -102,14 +96,14 @@ case "$DISTRO" in
     ubuntu)
         echo "Running Ubuntu specific commands"
         sudo apt update
-        sudo apt install -y --no-install-recommends fish kitty fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat python3 pipx curl
+        sudo apt install -y --no-install-recommends fish kitty fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl
         setup_shared_tools
         copy_distro_configs "config_ubuntu.fish" "bashrc_ubuntu"
         ;;
 
     arch)
         echo "Running Arch Linux specific commands"
-        sudo pacman -Syu --needed --noconfirm fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 pipx curl ttf-firacode-nerd
+        sudo pacman -Syu --needed --noconfirm fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 curl ttf-firacode-nerd
         setup_shared_tools
         copy_distro_configs "config_arch.fish" "bashrc_arch"
         fc-cache -fv
@@ -121,7 +115,7 @@ case "$DISTRO" in
         sudo dnf upgrade -y
         sudo dnf copr enable -y atim/starship
         sudo dnf copr enable -y aquacash5/nerd-fonts
-        sudo dnf install -y fish lsd qtpass kitty fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 pipx curl fira-code-nerd-fonts
+        sudo dnf install -y fish lsd qtpass kitty fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 curl fira-code-nerd-fonts
         setup_shared_tools
         copy_distro_configs "config_fedora.fish" "bashrc_fedora"
         fc-cache -fv
@@ -131,7 +125,7 @@ case "$DISTRO" in
         echo "Running Opensuse specific commands"
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
-        sudo zypper --non-interactive install fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 pipx curl opi
+        sudo zypper --non-interactive install fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 curl opi
         opi -n nerd-fonts-firacode
         setup_shared_tools
         copy_distro_configs "config_opensuse.fish" "bashrc_opensuse"
