@@ -125,7 +125,7 @@ case "$DISTRO" in
         echo "Running Opensuse specific commands"
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
-        sudo zypper --non-interactive install fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 curl opi steam
+        sudo zypper --non-interactive install fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer nyancat python3 curl opi steam
         opi -n nerd-fonts-firacode
         setup_shared_tools
         copy_distro_configs "config_opensuse.fish" "bashrc_opensuse"
