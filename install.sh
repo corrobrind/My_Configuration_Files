@@ -96,14 +96,14 @@ case "$DISTRO" in
     ubuntu)
         echo "Running Ubuntu specific commands"
         sudo apt update
-        sudo apt install -y --no-install-recommends fish kitty fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl
+        sudo apt install -y --no-install-recommends fish kitty fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl steam
         setup_shared_tools
         copy_distro_configs "config_ubuntu.fish" "bashrc_ubuntu"
         ;;
 
     arch)
         echo "Running Arch Linux specific commands"
-        sudo pacman -Syu --needed --noconfirm fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 curl ttf-firacode-nerd
+        sudo pacman -Syu --needed --noconfirm fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 curl ttf-firacode-nerd steam
         setup_shared_tools
         copy_distro_configs "config_arch.fish" "bashrc_arch"
         fc-cache -fv
@@ -115,7 +115,7 @@ case "$DISTRO" in
         sudo dnf upgrade -y
         sudo dnf copr enable -y atim/starship
         sudo dnf copr enable -y aquacash5/nerd-fonts
-        sudo dnf install -y fish lsd qtpass kitty fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 curl fira-code-nerd-fonts
+        sudo dnf install -y fish lsd qtpass kitty fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 curl fira-code-nerd-fonts steam
         setup_shared_tools
         copy_distro_configs "config_fedora.fish" "bashrc_fedora"
         fc-cache -fv
@@ -125,7 +125,7 @@ case "$DISTRO" in
         echo "Running Opensuse specific commands"
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
-        sudo zypper --non-interactive install fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 curl opi
+        sudo zypper --non-interactive install fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 curl opi steam
         opi -n nerd-fonts-firacode
         setup_shared_tools
         copy_distro_configs "config_opensuse.fish" "bashrc_opensuse"
