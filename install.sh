@@ -6,6 +6,12 @@ BASE_DIR="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
 CONFIG_DIR="$HOME/.config"
 FISH_CONFIG_DIR="$CONFIG_DIR/fish"
 LOCAL_BIN_DIR="$HOME/.local/bin"
+INSTALL_BASH=true
+INSTALL_FISH=false
+INSTALL_XONSH=false
+INSTALL_ZSH=false
+SELECTED_SHELLS=()
+SHELL_PACKAGES=()
 
 setup_shared_tools() {
     mkdir -p "$LOCAL_BIN_DIR"
@@ -17,20 +23,108 @@ setup_shared_tools() {
     tldr --update 2>/dev/null || true
 }
 
+select_shells() {
+    local selection
+    local invalid
+    local select_all
+    local select_none
+    local shell
+    local -a requested
+
+    while true; do
+        read -r -p "Which additional shells do you want to install? Enter fish, xonsh, and/or zsh (or all/none): " selection
+        selection="${selection,,}"
+        selection="${selection//,/ }"
+        if [[ ! "$selection" =~ [^[:space:]] ]]; then
+            echo "Enter at least one shell, all, or none." >&2
+            continue
+        fi
+        requested=()
+        read -r -a requested <<< "$selection"
+
+        INSTALL_FISH=false
+        INSTALL_XONSH=false
+        INSTALL_ZSH=false
+        invalid=false
+        select_all=false
+        select_none=false
+
+        for shell in "${requested[@]}"; do
+            case "$shell" in
+                fish) INSTALL_FISH=true ;;
+                xonsh) INSTALL_XONSH=true ;;
+                zsh) INSTALL_ZSH=true ;;
+                all) select_all=true ;;
+                none) select_none=true ;;
+                *)
+                    echo "Unknown shell: $shell" >&2
+                    invalid=true
+                    break
+                    ;;
+            esac
+        done
+
+        if [[ "$invalid" == true ]]; then
+            continue
+        fi
+
+        if [[ "$select_all" == true && "$select_none" == true ]] ||
+            [[ "$select_none" == true && "${#requested[@]}" -ne 1 ]]; then
+            echo "Enter either all, none, or a list of shells." >&2
+            continue
+        fi
+
+        if [[ "$select_all" == true ]]; then
+            INSTALL_FISH=true
+            INSTALL_XONSH=true
+            INSTALL_ZSH=true
+        fi
+
+        SELECTED_SHELLS=(bash)
+        SHELL_PACKAGES=(bash)
+        if [[ "$INSTALL_FISH" == true ]]; then
+            SELECTED_SHELLS+=(fish)
+            SHELL_PACKAGES+=(fish)
+        fi
+        if [[ "$INSTALL_XONSH" == true ]]; then
+            SELECTED_SHELLS+=(xonsh)
+            SHELL_PACKAGES+=(xonsh)
+        fi
+        if [[ "$INSTALL_ZSH" == true ]]; then
+            SELECTED_SHELLS+=(zsh)
+            SHELL_PACKAGES+=(zsh)
+        fi
+        break
+    done
+}
+
 copy_distro_configs() {
     local fish_config="$1"
     local bash_config="$2"
+    local xonsh_config="$3"
+    local zsh_config="$4"
 
     while true; do
-        read -r -p "Do you want to copy configuration files for fish and bash (y/yes or n/no)? " yn
+        read -r -p "Do you want to copy configuration files for selected shells (${SELECTED_SHELLS[*]}) (y/yes or n/no)? " yn
         case "${yn,,}" in
             y|yes)
-                cp "$BASE_DIR/$fish_config" "$FISH_CONFIG_DIR/config.fish"
-                cp "$BASE_DIR/$bash_config" "$HOME/.bashrc"
+                if [[ "$INSTALL_FISH" == true ]]; then
+                    cp "$BASE_DIR/$fish_config" "$FISH_CONFIG_DIR/config.fish"
+                fi
+                if [[ "$INSTALL_BASH" == true ]]; then
+                    cp "$BASE_DIR/$bash_config" "$HOME/.bashrc"
+                fi
+                if [[ "$INSTALL_XONSH" == true ]]; then
+                    cp "$BASE_DIR/$xonsh_config" "$HOME/.xonshrc"
+                    xonsh -c 'xpip install xontrib-prompt-starship'
+                fi
+                if [[ "$INSTALL_ZSH" == true ]]; then
+                    cp "$BASE_DIR/$zsh_config" "$HOME/.zshrc"
+                fi
                 break
                 ;;
             n|no)
-                echo "Skipping bash and fish configuration files."
+                echo "Skipping shell configuration files."
                 break
                 ;;
             *)
@@ -41,12 +135,32 @@ copy_distro_configs() {
 }
 
 copy_starship_configs() {
+    local selected_configs=""
+
+    if [[ "$INSTALL_BASH" == true ]]; then
+        selected_configs="Bash"
+    fi
+    if [[ "$INSTALL_FISH" == true ]]; then
+        if [[ -n "$selected_configs" ]]; then
+            selected_configs+=", "
+        fi
+        selected_configs+="Fish"
+    fi
+    if [[ -z "$selected_configs" ]]; then
+        echo "Skipping Starship TOML files; Bash and Fish were not selected."
+        return
+    fi
+
     while true; do
-        read -r -p "Do you want to copy the Starship configuration TOML files (y/yes or n/no)? " yn
+        read -r -p "Do you want to copy the Starship TOML files for selected shells ($selected_configs) (y/yes or n/no)? " yn
         case "${yn,,}" in
             y|yes)
-                cp "$BASE_DIR/starship_bash.toml" "$CONFIG_DIR/"
-                cp "$BASE_DIR/starship_fish.toml" "$CONFIG_DIR/"
+                if [[ "$INSTALL_BASH" == true ]]; then
+                    cp "$BASE_DIR/starship_bash.toml" "$CONFIG_DIR/"
+                fi
+                if [[ "$INSTALL_FISH" == true ]]; then
+                    cp "$BASE_DIR/starship_fish.toml" "$CONFIG_DIR/"
+                fi
                 break
                 ;;
             n|no)
@@ -72,8 +186,13 @@ case "$DISTRO" in
         ;;
 esac
 
-#creates fish shell, wallpaper directories and account icon directories
-mkdir -p "$CONFIG_DIR" "$FISH_CONFIG_DIR"
+select_shells
+
+#creates shell configuration, wallpaper directories and account icon directories
+mkdir -p "$CONFIG_DIR"
+if [[ "$INSTALL_FISH" == true ]]; then
+    mkdir -p "$FISH_CONFIG_DIR"
+fi
 sudo mkdir -p /usr/share/wallpapers /var/lib/AccountsService/icons
 sudo mkdir -p /etc/NetworkManager/conf.d
 
@@ -96,16 +215,20 @@ case "$DISTRO" in
     ubuntu)
         echo "Running Ubuntu specific commands"
         sudo apt update
-        sudo apt install -y --no-install-recommends fish kitty fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl steam
+        packages=(kitty fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat python3 pipx curl steam)
+        packages+=("${SHELL_PACKAGES[@]}")
+        sudo apt install -y --no-install-recommends "${packages[@]}"
         setup_shared_tools
-        copy_distro_configs "config_ubuntu.fish" "bashrc_ubuntu"
+        copy_distro_configs "config_ubuntu.fish" "bashrc_ubuntu" "xonshrc_ubuntu" "zshrc_ubuntu"
         ;;
 
     arch)
         echo "Running Arch Linux specific commands"
-        sudo pacman -Syu --needed --noconfirm fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 curl ttf-firacode-nerd steam
+        packages=(kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 python-pipx curl ttf-firacode-nerd steam)
+        packages+=("${SHELL_PACKAGES[@]}")
+        sudo pacman -Syu --needed --noconfirm "${packages[@]}"
         setup_shared_tools
-        copy_distro_configs "config_arch.fish" "bashrc_arch"
+        copy_distro_configs "config_arch.fish" "bashrc_arch" "xonshrc_arch" "zshrc_arch"
         fc-cache -fv
         ;;
 
@@ -115,9 +238,11 @@ case "$DISTRO" in
         sudo dnf upgrade -y
         sudo dnf copr enable -y atim/starship
         sudo dnf copr enable -y aquacash5/nerd-fonts
-        sudo dnf install -y fish lsd qtpass kitty fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 curl fira-code-nerd-fonts steam
+        packages=(lsd qtpass kitty fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 pipx curl fira-code-nerd-fonts steam)
+        packages+=("${SHELL_PACKAGES[@]}")
+        sudo dnf install -y "${packages[@]}"
         setup_shared_tools
-        copy_distro_configs "config_fedora.fish" "bashrc_fedora"
+        copy_distro_configs "config_fedora.fish" "bashrc_fedora" "xonshrc_fedora" "zshrc_fedora"
         fc-cache -fv
         ;;
 
@@ -125,10 +250,12 @@ case "$DISTRO" in
         echo "Running Opensuse specific commands"
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
-        sudo zypper --non-interactive install fish kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer nyancat python3 curl opi steam
+        packages=(kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer nyancat python3 python314-pipx curl opi steam)
+        packages+=("${SHELL_PACKAGES[@]}")
+        sudo zypper --non-interactive install "${packages[@]}"
         opi -n nerd-fonts-firacode
         setup_shared_tools
-        copy_distro_configs "config_opensuse.fish" "bashrc_opensuse"
+        copy_distro_configs "config_opensuse.fish" "bashrc_opensuse" "xonshrc_opensuse" "zshrc_opensuse"
         fc-cache -fv
         ;;
 

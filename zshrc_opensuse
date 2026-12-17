@@ -1,0 +1,57 @@
+# Lines configured by zsh-newuser-install
+HISTFILE=~/.histfile
+HISTSIZE=1000
+SAVEHIST=1000
+unsetopt beep
+bindkey -e
+# End of lines configured by zsh-newuser-install
+
+#Zoxide
+if command -v zoxide >/dev/null 2>&1; then
+  eval "$(zoxide init zsh)"
+fi
+#Run on start
+if command -v fastfetch >/dev/null 2>&1; then
+  fastfetch
+fi
+
+# Starship
+if command -v starship >/dev/null 2>&1; then
+  eval "$(starship init zsh)"
+fi
+# The following lines were added by compinstall
+zstyle :compinstall filename '/home/corey/.zshrc'
+
+autoload -Uz compinit
+compinit
+# End of lines added by compinstall
+
+#Aliases
+alias ls="lsd"
+alias lls="lsd -lh"
+alias lsa="lsd -alh"
+alias lst="lsd --tree"
+alias cat="bat"
+alias top="btop"
+alias svi="sudo nvim"
+alias fortune="fortune-cm.fortune"
+alias upall="sudo zypper update -y --refresh && flatpak update"
+alias fpu="flatpak update"
+alias install="sudo zypper install"
+alias remove="sudo zypper remove"
+alias matrix="unimatrix -afs 95"
+alias cdh="cd ~"
+alias cdr="cd /"
+alias x="exit"
+alias c="clear"
+#End
+for zsh_plugin in \
+  /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+  "$HOME/zsh-autocomplete/zsh-autocomplete.plugin.zsh"; do
+  if [[ -r "$zsh_plugin" ]]; then
+    source "$zsh_plugin"
+  fi
+done
+
+

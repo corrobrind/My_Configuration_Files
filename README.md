@@ -23,11 +23,15 @@ chmod +x install.sh
 ./install.sh
 ```
 
-The installer asks which distro of `ubuntu`, `arch`, `fedora`, or `opensuse`, then
-prompts before copying the Bash and Fish configurations and Starship TOML files.
-It installs distribution-specific packages, copies the terminal and desktop
-configuration files, and uses `sudo` for system-wide wallpaper, NetworkManager,
-font, and package operations.
+The installer asks which distro of `ubuntu`, `arch`, `fedora`, or `opensuse` and
+which additional shells to install (`fish`, `xonsh`, and/or `zsh`, as a
+space- or comma-separated list, or `all`/`none`). Bash is always installed. The
+installer prompts before copying the Bash configuration and configurations for
+the selected additional shells. Xonsh configuration is available for all four
+distros. Starship TOML files have a separate prompt for Bash and, when selected,
+Fish. The installer also copies terminal and desktop configuration files and
+uses `sudo` for system-wide wallpaper, NetworkManager, font, and package
+operations.
 
 ## Bash aliases
 
@@ -98,11 +102,10 @@ The distro-specific Zsh configuration files provide a shared set of aliases:
   `fortune` uses `fortune-cm.fortune`, `matrix` runs `unimatrix -afs 95`,
   `cdh` changes to the home directory, `cdr` changes to `/`, `x` exits the
   shell, `c` clears it, and `fpu` updates Flatpak.
-- **Package management:** Arch uses `upall` for a full Pacman update, `install`
-  for `pacman -S`, and `remove` for `pacman -R`. Fedora uses `syu` for a
-  refresh-and-update plus Flatpak update, `ins` for `dnf install`, and `rem`
-  for `dnf remove`. Ubuntu uses `upall` for APT and Flatpak upgrades,
-  `install` for `apt install`, and `remove` for `apt remove`.
+- **Package management:** All distro-specific Zsh configurations use `install`,
+  `remove`, and `upall` for their distro's package manager: Pacman on Arch, DNF
+  on Fedora, Zypper on openSUSE, and APT on Ubuntu. Some `upall` aliases also
+  update Flatpak.
 
 Zsh configurations also initialize Zoxide and Starship when available, run
 Fastfetch at startup, enable Emacs-style key bindings, and load available
@@ -110,7 +113,7 @@ autosuggestions, syntax highlighting, and autocomplete plugins.
 
 ## Xonsh aliases
 
-The Arch and Fedora Xonsh configurations share these aliases:
+The distro-specific Xonsh configurations share these aliases:
 
 - **Listing and terminal tools:** `ls` (`lsd`), `lls` (`lsd -lh`), `lsa`
   (`lsd -alh`), `lst` (`lsd --tree`), `cat` (`bat`), and `top` (`btop`).
@@ -118,11 +121,11 @@ The Arch and Fedora Xonsh configurations share these aliases:
   `fortune` uses `fortune-cm.fortune`, `matrix` runs `unimatrix -afs 95`,
   `cdh` changes to the home directory, `cdr` changes to `/`, `x` exits the
   shell, `c` clears it, and `fpu` updates Flatpak.
-- **Package management:** Arch uses `syu` for a Pacman/Flatpak update,
-  `ins` for `pacman -S`, and `rem` for `pacman -Rs`. Fedora uses `syu` for
-  `dnf upgrade --refresh` plus Flatpak update, `ins` for `dnf install`, and
-  `rem` for `dnf remove`.
+- **Package management:** All distro-specific Xonsh configurations use
+  `install`, `remove`, and `upall` for the distro's package manager: Pacman on
+  Arch, DNF on Fedora, Zypper on openSUSE, and APT on Ubuntu. `upall` also
+  updates Flatpak where configured.
 
-Both Xonsh configurations use the `fruity` color style, load the `coreutils`
-and `prompt_starship` Xontribs, and initialize Zoxide when available. Fastfetch
+The Xonsh configurations use the `fruity` color style, load the `coreutils` and
+`prompt_starship` Xontribs, and initialize Zoxide when available. Fastfetch
 runs at startup when installed.
