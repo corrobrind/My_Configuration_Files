@@ -1,11 +1,3 @@
-if status is-interactive
-    function fish_greeting
-        if status is-interactive; and command -q fastfetch
-            fastfetch --config $HOME/.config/fastfetch/config.jsonc
-        end
-    end
-end
-
 if command -q bat
     set -x MANPAGER "sh -c 'col -bx | bat -l man -p'"
 end

@@ -11,11 +11,6 @@ bindkey -e
 if command -v zoxide >/dev/null 2>&1; then
   eval "$(zoxide init zsh)"
 fi
-#Run on start
-if command -v fastfetch >/dev/null 2>&1; then
-  fastfetch
-fi
-
 # Starship
 if command -v starship >/dev/null 2>&1; then
   eval "$(starship init zsh)"

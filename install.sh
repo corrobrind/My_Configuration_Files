@@ -351,6 +351,45 @@ copy_distro_configs() {
     if [[ "$INSTALL_ZSH" == true ]]; then
         cp "$BASE_DIR/$zsh_config" "$HOME/.zshrc"
     fi
+
+    case "$DEFAULT_SHELL" in
+        bash)
+            cat >> "$HOME/.bashrc" <<'EOF'
+
+if [[ $- == *i* ]] && command -v fastfetch >/dev/null 2>&1; then
+    fastfetch
+fi
+EOF
+            ;;
+        fish)
+            cat >> "$FISH_CONFIG_DIR/config.fish" <<'EOF'
+
+if status is-interactive
+    function fish_greeting
+        if command -q fastfetch
+            fastfetch --config $HOME/.config/fastfetch/config.jsonc
+        end
+    end
+end
+EOF
+            ;;
+        xonsh)
+            cat >> "$HOME/.xonshrc" <<'EOF'
+
+import shutil
+if shutil.which('fastfetch'):
+    fastfetch
+EOF
+            ;;
+        zsh)
+            cat >> "$HOME/.zshrc" <<'EOF'
+
+if command -v fastfetch >/dev/null 2>&1; then
+  fastfetch
+fi
+EOF
+            ;;
+    esac
 }
 
 copy_starship_configs() {

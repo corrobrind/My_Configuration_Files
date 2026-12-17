@@ -3,7 +3,7 @@ $XONSH_COLOR_STYLE = 'fruity'
 xontrib load coreutils
 xontrib load prompt_starship
 # XONSH WEBCONFIG END
-fastfetch
+
 execx($(zoxide init xonsh), 'exec', __xonsh__.ctx, filename='zoxide')
 #Aliases
 aliases ['ls'] = 'lsd'
