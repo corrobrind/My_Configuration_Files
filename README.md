@@ -4,6 +4,14 @@ Personal configuration files for Bash, Fish, Zsh, Xonsh, Kitty, Starship,
 Fastfetch, tmux, and desktop settings. The repository also includes wallpapers,
 account avatars, and Linux distribution-specific package configurations.
 
+## Screenshots
+
+### Kitty terminal
+
+| Bash | Fish |
+| --- | --- |
+| ![Kitty terminal running Bash](Screenshots/kitty-terminal-bash-shell.png) | ![Kitty terminal running Fish](Screenshots/kitty-terminal-fish-shell.png) |
+
 ## Installation
 
 Clone the repository and run the installer from the repository directory:
