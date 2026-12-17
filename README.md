@@ -23,45 +23,98 @@ font, and package operations.
 
 ## Bash aliases
 
-The distro-specific Bash configuration files provide:
+The distro-specific Bash configuration files share aliases and helper functions:
 
-- **Shell and navigation:** `c`, `cls`, `x`, `home`, `bd`, `..` through
-  `.....`, `cd..`, and improved `ls` aliases with hidden files, sizes, sorting,
-  and color.
-- **Safe file operations:** `cp`, `mv`, `rm`, `mkdir`, and numeric `chmod`
-  shortcuts such as `644`, `755`, and `777`.
-- **Editor and system tools:** `vim`, `vi`, and `vis` use Neovim; `ebrc`
-  edits `.bashrc`, `hlp` opens `.bashrc_help`, `checkcommand` checks command
-  types, `svi` uses Neovim with sudo, and `freshclam` uses sudo.
-- **Package management:** `install`, `update`, `upall`, and `remove` use the
-  package manager for the selected distro. Arch also includes `yayf` and
-  other Pacman-oriented helpers.
-- **Archives and disk usage:** `tar` aliases for creating/extracting archives,
-  `folders`, `folderssort`, `diskspace`, `mountedinfo`, and `countfiles`.
-- **Process and network helpers:** `p`, `ps`, `topcpu`, `openports`,
-  `ping`, `whatismyip`, `logs`, `kssh`, and `clickpaste`.
-- **Utilities:** `alert`, `da`, `sha1`, `less`, `grep`, `cat`, `tree`,
-  `treed`, `mx`, `rebootsafe`, `rebootforce`, `hug`, and `lanm`.
+- **Navigation and listings:** `home`, `bd`, `..` through `.....`, and `cd..`
+  provide directory shortcuts. Changing directory automatically lists its
+  contents. `ls` and related aliases provide hidden, detailed, sorted, and
+  filtered listings.
+- **File operations and editors:** `cp` and `mv` confirm before overwriting,
+  `rm` uses `trash`, `mkdir` creates parent directories, and `000`, `644`,
+  `666`, `755`, and `777` apply recursive permissions. `vi`, `vim`, and `vis`
+  use Neovim; `svi` runs it with sudo.
+- **Search and system information:** `grep` uses ripgrep when available;
+  `h`, `p`, `f`, `ftext`, and `checkcommand` help search history, processes,
+  files, text, and command types. Other aliases report CPU-heavy processes,
+  open ports, IP addresses, logs, mounted filesystems, disk usage, and file
+  counts.
+- **Archives and utilities:** `mktar`, `mkbz2`, `mkgz`, `untar`, `unbz2`, and
+  `ungz` create or extract archives; `extract` handles common archive formats.
+  `tree`, `treed`, `sha1`, `clickpaste`, `kssh`, `docker-clean`, `alert`,
+  `rebootsafe`, and `rebootforce` provide additional helpers.
+- **Git and system helpers:** `gcom` stages and commits changes; `lazyg` also
+  pushes. `hug` and `lanm` restart their user services. `cat` uses `bat` or
+  `batcat` depending on detected distro family.
+- **Package management:** Arch uses Pacman, openSUSE uses Zypper, and Ubuntu
+  uses APT for the `install`, `remove`, `update`, and `upall` aliases; `upall`
+  also updates Flatpak. Fedora uses DNF. Only the Arch Bash configuration
+  defines `yayf`, a Yay-based package picker.
 
-Review the appropriate `bashrc_<distro>` file before installation; some aliases
-are distro-specific, especially package installation and removal commands.
+The Bash configuration also sets history and XDG environment defaults, and
+initializes Zoxide and Starship when available. Check the selected
+`bashrc_<distro>` file for its exact package commands.
 
 ## Fish aliases
 
-The distro-specific Fish configuration files provide:
+All distro-specific Fish configurations provide:
 
 - **Navigation:** `cd` uses `z`, while `..`, `...`, `.3`, `.4`, and `.5`
   provide progressively higher parent-directory shortcuts.
-- **Listing:** `ls`, `la`, `ll`, `lt`, and `l.` use `lsd`, with grouped
-  directories, hidden files, long format, tree view, and human-readable sizes.
+- **Listing and tools:** `ls`, `la`, `ll`, `lt`, and `l.` use `lsd` for
+  grouped-directory, hidden-file, long-format, and tree listings. `cat` uses
+  `bat`, `top` uses `btop`, and `df` uses `duf`.
 - **Git:** `addall`, `addup`, `branch`, `checkout`, `commit`, `fetch`,
   `pull`, `push`, `tap`, and `newtag`.
-- **Package management:** `install`, `remove`, `cleanup`, and `upall` use the
-  package manager for the selected distro. OpenSUSE additionally has `distup`,
-  and Arch includes Pacman cache and mirror helpers.
+- **Package management:** `install`, `remove`, `cleanup`, and `upall` use
+  Pacman on Arch, DNF on Fedora, Zypper on openSUSE, and APT on Ubuntu.
+  Arch additionally has `paccache`; openSUSE has `distup`.
 - **Safe and useful commands:** `cp`, `mv`, `rm`, `mkdir`, `ping`, `ps`,
   `less`, `freshclam`, `grep`, `egrep`, `fgrep`, `cat`, and `df`.
 - **Editors and terminal tools:** `vim`, `vis`, `svi`, `em`, `emacs`,
   `top`, `jctl`, `ssn`, `sr`, `umatrix`, `nyan`, and `fortune`.
-- **Arch mirror maintenance:** Arch Fish configuration includes `mirror`,
-  `mirrors`, `mirrora`, `mirrord`, and `paccache`.
+- **Arch mirror helpers:** The Arch configuration provides `mirror`,
+  `mirrors`, `mirrora`, `mirrord`, and `paccache` for mirror and cache
+  maintenance.
+
+Fish runs Fastfetch for interactive greetings and initializes Starship and
+Zoxide when installed. If `bat` is available, it also configures it as the
+manual-page pager.
+
+## Zsh aliases
+
+The distro-specific Zsh configuration files provide a shared set of aliases:
+
+- **Listing and terminal tools:** `ls` (`lsd`), `lls` (`lsd -lh`), `lsa`
+  (`lsd -alh`), `lst` (`lsd --tree`), `cat` (`bat`), and `top` (`btop`).
+- **Editors and utilities:** `svi` runs Neovim with sudo,
+  `fortune` uses `fortune-cm.fortune`, `matrix` runs `unimatrix -afs 95`,
+  `cdh` changes to the home directory, `cdr` changes to `/`, `x` exits the
+  shell, `c` clears it, and `fpu` updates Flatpak.
+- **Package management:** Arch uses `upall` for a full Pacman update, `install`
+  for `pacman -S`, and `remove` for `pacman -R`. Fedora uses `syu` for a
+  refresh-and-update plus Flatpak update, `ins` for `dnf install`, and `rem`
+  for `dnf remove`. Ubuntu uses `upall` for APT and Flatpak upgrades,
+  `install` for `apt install`, and `remove` for `apt remove`.
+
+Zsh configurations also initialize Zoxide and Starship when available, run
+Fastfetch at startup, enable Emacs-style key bindings, and load available
+autosuggestions, syntax highlighting, and autocomplete plugins.
+
+## Xonsh aliases
+
+The Arch and Fedora Xonsh configurations share these aliases:
+
+- **Listing and terminal tools:** `ls` (`lsd`), `lls` (`lsd -lh`), `lsa`
+  (`lsd -alh`), `lst` (`lsd --tree`), `cat` (`bat`), and `top` (`btop`).
+- **Editors and utilities:** `svi` runs Neovim with sudo,
+  `fortune` uses `fortune-cm.fortune`, `matrix` runs `unimatrix -afs 95`,
+  `cdh` changes to the home directory, `cdr` changes to `/`, `x` exits the
+  shell, `c` clears it, and `fpu` updates Flatpak.
+- **Package management:** Arch uses `syu` for a Pacman/Flatpak update,
+  `ins` for `pacman -S`, and `rem` for `pacman -Rs`. Fedora uses `syu` for
+  `dnf upgrade --refresh` plus Flatpak update, `ins` for `dnf install`, and
+  `rem` for `dnf remove`.
+
+Both Xonsh configurations use the `fruity` color style, load the `coreutils`
+and `prompt_starship` Xontribs, and initialize Zoxide when available. Fastfetch
+runs at startup when installed.

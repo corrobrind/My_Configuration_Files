@@ -50,12 +50,6 @@ alias remove='sudo apt update && sudo apt remove'
 alias upall="sudo apt update && sudo apt upgrade"
 alias cleanup='sudo apt autoremove && sudo apt-get clean all ' # remove orphaned packages and clean cache
 
-# get fastest mirrrors
-alias mirror="sudo reflector -f 30 -l 30 --number 10 --verbose --save /etc/pacman.d/mirrorlist"
-alias mirrord="sudo reflector --latest 50 --number 20 --sort delay --save /etc/pacman.d/mirrorlist"
-alias mirrors="sudo reflector --latest 50 --number 20 --sort score --save /etc/pacman.d/mirrorlist"
-alias mirrora="sudo reflector --latest 50 --number 20 --sort age --save /etc/pacman.d/mirrorlist"
-
 # changing ls to lsd
 alias ls='lsd -lh --group-directories-first' # my preferred listing
 alias la='lsd -a --group-directories-first' # all files and directories

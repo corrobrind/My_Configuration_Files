@@ -51,12 +51,6 @@ alias upall="sudo zypper update && flatpak update"
 alias cleanup='sudo zypper clean -a' # remove orphaned packages and clean cache
 alias distup='zypper dist-upgrade'
 
-# get fastest mirrrors
-alias mirror="sudo reflector -f 30 -l 30 --number 10 --verbose --save /etc/pacman.d/mirrorlist"
-alias mirrord="sudo reflector --latest 50 --number 20 --sort delay --save /etc/pacman.d/mirrorlist"
-alias mirrors="sudo reflector --latest 50 --number 20 --sort score --save /etc/pacman.d/mirrorlist"
-alias mirrora="sudo reflector --latest 50 --number 20 --sort age --save /etc/pacman.d/mirrorlist"
-
 # changing ls to lsd
 alias ls='lsd -lh --group-directories-first' # my preferred listing
 alias la='lsd -a --group-directories-first' # all files and directories

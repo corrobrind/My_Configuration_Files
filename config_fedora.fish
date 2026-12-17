@@ -44,17 +44,10 @@ alias vis='nvim "+set si"'
 alias em="/usr/bin/emacs -nw"
 alias emacs="emacsclient -c -a 'emacs'"
 
-# pacman and paru
 alias install='sudo dnf install'
 alias remove='sudo dnf remove'
 alias upall="sudo dnf upgrade && flatpak update"
 alias cleanup='sudo dnf autoremove && sudo dnf clean all ' # remove orphaned packages and clean cache
-
-# get fastest mirrrors
-alias mirror="sudo reflector -f 30 -l 30 --number 10 --verbose --save /etc/pacman.d/mirrorlist"
-alias mirrord="sudo reflector --latest 50 --number 20 --sort delay --save /etc/pacman.d/mirrorlist"
-alias mirrors="sudo reflector --latest 50 --number 20 --sort score --save /etc/pacman.d/mirrorlist"
-alias mirrora="sudo reflector --latest 50 --number 20 --sort age --save /etc/pacman.d/mirrorlist"
 
 # changing ls to lsd
 alias ls='lsd -lh --group-directories-first' # my preferred listing
