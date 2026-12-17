@@ -14,6 +14,8 @@ SELECTED_SHELLS=()
 SHELL_PACKAGES=()
 DEFAULT_SHELL=""
 COPY_SHELL_CONFIGS=false
+TERMINAL=""
+TERMINAL_PACKAGE=""
 
 setup_shared_tools() {
     mkdir -p "$LOCAL_BIN_DIR"
@@ -100,12 +102,31 @@ select_shells() {
     done
 }
 
+select_terminal() {
+    local selection
+
+    while true; do
+        read -r -p "Which terminal should be installed and configured (kitty/alacritty)? " selection
+        selection="${selection,,}"
+        case "$selection" in
+            kitty|alacritty)
+                TERMINAL="$selection"
+                TERMINAL_PACKAGE="$selection"
+                return
+                ;;
+            *)
+                echo "Choose kitty or alacritty." >&2
+                ;;
+        esac
+    done
+}
+
 select_default_shell() {
     local selection
     local shell
 
     while true; do
-        read -r -p "Which selected shell should Kitty use by default (${SELECTED_SHELLS[*]})? " selection
+        read -r -p "Which selected shell should $TERMINAL use by default (${SELECTED_SHELLS[*]})? " selection
         selection="${selection,,}"
 
         for shell in "${SELECTED_SHELLS[@]}"; do
@@ -117,6 +138,157 @@ select_default_shell() {
 
         echo "Choose one of the selected shells: ${SELECTED_SHELLS[*]}." >&2
     done
+}
+
+set_ini_value() {
+    local file="$1"
+    local section="$2"
+    local key="$3"
+    local value="$4"
+    local temporary_file
+
+    mkdir -p "$(dirname -- "$file")"
+    [[ -f "$file" ]] || : > "$file"
+    temporary_file="$(mktemp "$(dirname -- "$file")/.tmp.XXXXXX")"
+    awk -v section="$section" -v key="$key" -v value="$value" '
+        BEGIN { in_section = 0; section_found = 0; key_written = 0 }
+        $0 == "[" section "]" {
+            section_found = 1
+            in_section = 1
+            print
+            next
+        }
+        /^\[/ {
+            if (in_section && !key_written) {
+                print key "=" value
+                key_written = 1
+            }
+            in_section = 0
+        }
+        in_section && match($0, "^[[:space:]]*" key "[[:space:]]*=") {
+            if (!key_written) {
+                print key "=" value
+                key_written = 1
+            }
+            next
+        }
+        { print }
+        END {
+            if (in_section && !key_written) {
+                print key "=" value
+                key_written = 1
+            }
+            if (!section_found) {
+                if (NR > 0) print ""
+                print "[" section "]"
+                print key "=" value
+            }
+        }
+    ' "$file" > "$temporary_file"
+    mv "$temporary_file" "$file"
+}
+
+set_yaml_shell() {
+    local file="$1"
+    local temporary_file
+
+    mkdir -p "$(dirname -- "$file")"
+    [[ -f "$file" ]] || : > "$file"
+    temporary_file="$(mktemp "$(dirname -- "$file")/.tmp.XXXXXX")"
+    awk -v program="$DEFAULT_SHELL" '
+        function write_shell_program() {
+            print "  program: \"" program "\""
+            program_written = 1
+        }
+        BEGIN { in_shell = 0; shell_found = 0; program_written = 0 }
+        /^shell:[[:space:]]*$/ {
+            if (in_shell && !program_written) write_shell_program()
+            in_shell = 1
+            shell_found = 1
+            print
+            next
+        }
+        /^shell:[[:space:]]*#/ {
+            if (in_shell && !program_written) write_shell_program()
+            in_shell = 1
+            shell_found = 1
+            print "shell:"
+            next
+        }
+        /^shell:[[:space:]]*\{/ {
+            line = $0
+            if (line ~ /program[[:space:]]*:/) {
+                sub(/program[[:space:]]*:[[:space:]]*[^,}]*/, "program: \"" program "\"", line)
+            } else if (line ~ /\{[[:space:]]*\}/) {
+                sub(/\{[[:space:]]*\}/, "{ program: \"" program "\" }", line)
+            } else {
+                sub(/\{[[:space:]]*/, "{ program: \"" program "\", ", line)
+            }
+            print line
+            shell_found = 1
+            in_shell = 0
+            next
+        }
+        /^shell:[[:space:]]*[^[:space:]#]/ {
+            print "shell:"
+            write_shell_program()
+            shell_found = 1
+            in_shell = 0
+            next
+        }
+        in_shell && /^[^[:space:]#][^:]*:/ {
+            if (!program_written) write_shell_program()
+            in_shell = 0
+        }
+        in_shell && /^[[:space:]]+program[[:space:]]*:/ {
+            write_shell_program()
+            next
+        }
+        { print }
+        END {
+            if (in_shell && !program_written) write_shell_program()
+            if (!shell_found) {
+                if (NR > 0) print ""
+                print "shell:"
+                write_shell_program()
+            }
+        }
+    ' "$file" > "$temporary_file"
+    mv "$temporary_file" "$file"
+}
+
+configure_alacritty() {
+    local alacritty_config_dir="$CONFIG_DIR/alacritty"
+
+    if [[ "$TERMINAL" != alacritty ]]; then
+        return
+    fi
+
+    if [[ -f "$alacritty_config_dir/alacritty.toml" ]]; then
+        set_ini_value "$alacritty_config_dir/alacritty.toml" "shell" "program" "\"$DEFAULT_SHELL\""
+    elif [[ -f "$alacritty_config_dir/alacritty.yml" ]]; then
+        set_yaml_shell "$alacritty_config_dir/alacritty.yml"
+    elif [[ -f "$alacritty_config_dir/alacritty.yaml" ]]; then
+        set_yaml_shell "$alacritty_config_dir/alacritty.yaml"
+    else
+        set_ini_value "$alacritty_config_dir/alacritty.toml" "shell" "program" "\"$DEFAULT_SHELL\""
+    fi
+}
+
+configure_fastfetch_logo() {
+    if [[ "$TERMINAL" != kitty ]] || command -v konsole >/dev/null 2>&1; then
+        sed -i '/^[[:space:]]*"logo":[[:space:]]*{/,/^[[:space:]]*},[[:space:]]*$/d' \
+            "$CONFIG_DIR/fastfetch/config.jsonc"
+    fi
+}
+
+copy_fastfetch_config() {
+    mkdir -p "$CONFIG_DIR/fastfetch"
+    cp "$BASE_DIR/fastfetch/config.jsonc" "$CONFIG_DIR/fastfetch/"
+    if [[ "$TERMINAL" == kitty ]]; then
+        cp -r "$BASE_DIR/fastfetch/assets" "$CONFIG_DIR/fastfetch/"
+    fi
+    configure_fastfetch_logo
 }
 
 select_shell_config_copy() {
@@ -234,6 +406,7 @@ case "$DISTRO" in
 esac
 
 select_shells
+select_terminal
 select_default_shell
 select_shell_config_copy
 
@@ -246,9 +419,11 @@ sudo mkdir -p /usr/share/wallpapers /var/lib/AccountsService/icons
 sudo mkdir -p /etc/NetworkManager/conf.d
 
 # Copy dot files to their appropriate locations.
-cp -r "$BASE_DIR/fastfetch" "$CONFIG_DIR/"
-cp -r "$BASE_DIR/kitty" "$CONFIG_DIR/"
-sed -i -E "s|^[[:space:]]*shell[[:space:]].*|shell $DEFAULT_SHELL|" "$CONFIG_DIR/kitty/kitty.conf"
+copy_fastfetch_config
+if [[ "$TERMINAL" == kitty ]]; then
+    cp -r "$BASE_DIR/kitty" "$CONFIG_DIR/"
+    sed -i -E "s|^[[:space:]]*shell[[:space:]].*|shell $DEFAULT_SHELL|" "$CONFIG_DIR/kitty/kitty.conf"
+fi
 
 sudo cp -r "$BASE_DIR/Wallpapers/Anime" /usr/share/wallpapers/
 sudo cp -r "$BASE_DIR/Wallpapers/Painted Landscapes" /usr/share/wallpapers/
@@ -269,7 +444,7 @@ case "$DISTRO" in
         if apt-cache policy steam-installer | grep -q 'Candidate: [^()]'; then
             steam_package=steam-installer
         fi
-        packages=(kitty fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat python3 pipx curl "$steam_package")
+        packages=("$TERMINAL_PACKAGE" fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat python3 pipx curl "$steam_package")
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo apt install -y --no-install-recommends "${packages[@]}"
@@ -279,7 +454,7 @@ case "$DISTRO" in
 
     arch)
         echo "Running Arch Linux specific commands"
-        packages=(kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python python-pipx curl ttf-firacode-nerd steam)
+        packages=("$TERMINAL_PACKAGE" lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python python-pipx curl ttf-firacode-nerd steam)
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo pacman -Syu --needed --noconfirm "${packages[@]}"
@@ -297,7 +472,7 @@ case "$DISTRO" in
         sudo dnf install -y \
             "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
             "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
-        packages=(rust-lsd qtpass kitty fastfetch btop bat rust-zoxide rust-tealdeer tmux starship asciiquarium nyancat python3 pipx curl fira-code-nerd-fonts steam)
+        packages=(rust-lsd qtpass "$TERMINAL_PACKAGE" fastfetch btop bat rust-zoxide rust-tealdeer tmux starship asciiquarium nyancat python3 pipx curl fira-code-nerd-fonts steam)
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo dnf install -y "${packages[@]}"
@@ -310,7 +485,7 @@ case "$DISTRO" in
         echo "Running Opensuse specific commands"
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
-        packages=(kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer nyancat python3 python-pipx curl opi steam)
+        packages=("$TERMINAL_PACKAGE" lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer nyancat python3 python-pipx curl opi steam)
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo zypper --non-interactive install "${packages[@]}"
@@ -327,4 +502,5 @@ case "$DISTRO" in
 
 esac
 
+configure_alacritty
 
