@@ -1,12 +1,14 @@
 if status is-interactive
-    # Commands to run in interactive sessions can go here
-function fish_greeting
-  if status is-interactive
-    fastfetch --config $HOME/.config/fastfetch/config.jsonc
- end
+    function fish_greeting
+        if status is-interactive; and command -q fastfetch
+            fastfetch --config $HOME/.config/fastfetch/config.jsonc
+        end
+    end
 end
 
-export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+if command -q bat
+    set -x MANPAGER "sh -c 'col -bx | bat -l man -p'"
+end
 export MANROFFOPT="-c"
 set -x STARSHIP_CONFIG ~/.config/starship_fish.toml
 ### Aliases ###
@@ -105,6 +107,9 @@ alias umatrix="unimatrix --speed 90"
 alias nyan="nyancat -ns"
 alias fortune="fortune -o | cowsay | lolcat"
 
+if command -q starship
+    starship init fish | source
 end
-starship init fish | source
-zoxide init fish | source
+if command -q zoxide
+    zoxide init fish | source
+end
