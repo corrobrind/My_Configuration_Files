@@ -12,6 +12,8 @@ INSTALL_XONSH=false
 INSTALL_ZSH=false
 SELECTED_SHELLS=()
 SHELL_PACKAGES=()
+DEFAULT_SHELL=""
+COPY_SHELL_CONFIGS=false
 
 setup_shared_tools() {
     mkdir -p "$LOCAL_BIN_DIR"
@@ -98,40 +100,85 @@ select_shells() {
     done
 }
 
+select_default_shell() {
+    local selection
+    local shell
+
+    while true; do
+        read -r -p "Which selected shell should Kitty use by default (${SELECTED_SHELLS[*]})? " selection
+        selection="${selection,,}"
+
+        for shell in "${SELECTED_SHELLS[@]}"; do
+            if [[ "$selection" == "$shell" ]]; then
+                DEFAULT_SHELL="$shell"
+                return
+            fi
+        done
+
+        echo "Choose one of the selected shells: ${SELECTED_SHELLS[*]}." >&2
+    done
+}
+
+select_shell_config_copy() {
+    local answer
+
+    while true; do
+        read -r -p "Do you want to copy configuration files for selected shells (${SELECTED_SHELLS[*]}) (y/yes or n/no)? " answer
+        case "${answer,,}" in
+            y|yes)
+                COPY_SHELL_CONFIGS=true
+                return
+                ;;
+            n|no)
+                COPY_SHELL_CONFIGS=false
+                return
+                ;;
+            *)
+                echo "Invalid response. Please enter y/yes or n/no." >&2
+                ;;
+        esac
+    done
+}
+
+add_shell_config_packages() {
+    if [[ "$COPY_SHELL_CONFIGS" != true ]]; then
+        return
+    fi
+
+    packages+=(bash-completion)
+    if [[ "$INSTALL_ZSH" == true ]]; then
+        case "$DISTRO" in
+            ubuntu|arch|fedora)
+                packages+=(zsh-autosuggestions zsh-syntax-highlighting)
+                ;;
+        esac
+    fi
+}
+
 copy_distro_configs() {
     local fish_config="$1"
     local bash_config="$2"
     local xonsh_config="$3"
     local zsh_config="$4"
 
-    while true; do
-        read -r -p "Do you want to copy configuration files for selected shells (${SELECTED_SHELLS[*]}) (y/yes or n/no)? " yn
-        case "${yn,,}" in
-            y|yes)
-                if [[ "$INSTALL_FISH" == true ]]; then
-                    cp "$BASE_DIR/$fish_config" "$FISH_CONFIG_DIR/config.fish"
-                fi
-                if [[ "$INSTALL_BASH" == true ]]; then
-                    cp "$BASE_DIR/$bash_config" "$HOME/.bashrc"
-                fi
-                if [[ "$INSTALL_XONSH" == true ]]; then
-                    cp "$BASE_DIR/$xonsh_config" "$HOME/.xonshrc"
-                    xonsh -c 'xpip install xontrib-prompt-starship'
-                fi
-                if [[ "$INSTALL_ZSH" == true ]]; then
-                    cp "$BASE_DIR/$zsh_config" "$HOME/.zshrc"
-                fi
-                break
-                ;;
-            n|no)
-                echo "Skipping shell configuration files."
-                break
-                ;;
-            *)
-                echo "Invalid response. Please enter y/yes or n/no."
-                ;;
-        esac
-    done
+    if [[ "$COPY_SHELL_CONFIGS" != true ]]; then
+        echo "Skipping shell configuration files."
+        return
+    fi
+
+    if [[ "$INSTALL_FISH" == true ]]; then
+        cp "$BASE_DIR/$fish_config" "$FISH_CONFIG_DIR/config.fish"
+    fi
+    if [[ "$INSTALL_BASH" == true ]]; then
+        cp "$BASE_DIR/$bash_config" "$HOME/.bashrc"
+    fi
+    if [[ "$INSTALL_XONSH" == true ]]; then
+        cp "$BASE_DIR/$xonsh_config" "$HOME/.xonshrc"
+        xonsh -c 'xpip install xontrib-prompt-starship'
+    fi
+    if [[ "$INSTALL_ZSH" == true ]]; then
+        cp "$BASE_DIR/$zsh_config" "$HOME/.zshrc"
+    fi
 }
 
 copy_starship_configs() {
@@ -187,6 +234,8 @@ case "$DISTRO" in
 esac
 
 select_shells
+select_default_shell
+select_shell_config_copy
 
 #creates shell configuration, wallpaper directories and account icon directories
 mkdir -p "$CONFIG_DIR"
@@ -199,6 +248,7 @@ sudo mkdir -p /etc/NetworkManager/conf.d
 # Copy dot files to their appropriate locations.
 cp -r "$BASE_DIR/fastfetch" "$CONFIG_DIR/"
 cp -r "$BASE_DIR/kitty" "$CONFIG_DIR/"
+sed -i -E "s|^[[:space:]]*shell[[:space:]].*|shell $DEFAULT_SHELL|" "$CONFIG_DIR/kitty/kitty.conf"
 
 sudo cp -r "$BASE_DIR/Wallpapers/Anime" /usr/share/wallpapers/
 sudo cp -r "$BASE_DIR/Wallpapers/Painted Landscapes" /usr/share/wallpapers/
@@ -215,8 +265,13 @@ case "$DISTRO" in
     ubuntu)
         echo "Running Ubuntu specific commands"
         sudo apt update
-        packages=(kitty fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat python3 pipx curl steam)
+        steam_package=steam
+        if apt-cache policy steam-installer | grep -q 'Candidate: [^()]'; then
+            steam_package=steam-installer
+        fi
+        packages=(kitty fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat python3 pipx curl "$steam_package")
         packages+=("${SHELL_PACKAGES[@]}")
+        add_shell_config_packages
         sudo apt install -y --no-install-recommends "${packages[@]}"
         setup_shared_tools
         copy_distro_configs "config_ubuntu.fish" "bashrc_ubuntu" "xonshrc_ubuntu" "zshrc_ubuntu"
@@ -224,8 +279,9 @@ case "$DISTRO" in
 
     arch)
         echo "Running Arch Linux specific commands"
-        packages=(kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python3 python-pipx curl ttf-firacode-nerd steam)
+        packages=(kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python python-pipx curl ttf-firacode-nerd steam)
         packages+=("${SHELL_PACKAGES[@]}")
+        add_shell_config_packages
         sudo pacman -Syu --needed --noconfirm "${packages[@]}"
         setup_shared_tools
         copy_distro_configs "config_arch.fish" "bashrc_arch" "xonshrc_arch" "zshrc_arch"
@@ -238,8 +294,12 @@ case "$DISTRO" in
         sudo dnf upgrade -y
         sudo dnf copr enable -y atim/starship
         sudo dnf copr enable -y aquacash5/nerd-fonts
-        packages=(lsd qtpass kitty fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 pipx curl fira-code-nerd-fonts steam)
+        sudo dnf install -y \
+            "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
+            "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
+        packages=(rust-lsd qtpass kitty fastfetch btop bat rust-zoxide rust-tealdeer tmux starship asciiquarium nyancat python3 pipx curl fira-code-nerd-fonts steam)
         packages+=("${SHELL_PACKAGES[@]}")
+        add_shell_config_packages
         sudo dnf install -y "${packages[@]}"
         setup_shared_tools
         copy_distro_configs "config_fedora.fish" "bashrc_fedora" "xonshrc_fedora" "zshrc_fedora"
@@ -250,8 +310,9 @@ case "$DISTRO" in
         echo "Running Opensuse specific commands"
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
-        packages=(kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer nyancat python3 python314-pipx curl opi steam)
+        packages=(kitty lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer nyancat python3 python-pipx curl opi steam)
         packages+=("${SHELL_PACKAGES[@]}")
+        add_shell_config_packages
         sudo zypper --non-interactive install "${packages[@]}"
         opi -n nerd-fonts-firacode
         setup_shared_tools

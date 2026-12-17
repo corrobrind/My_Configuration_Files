@@ -25,13 +25,18 @@ chmod +x install.sh
 
 The installer asks which distro of `ubuntu`, `arch`, `fedora`, or `opensuse` and
 which additional shells to install (`fish`, `xonsh`, and/or `zsh`, as a
-space- or comma-separated list, or `all`/`none`). Bash is always installed. The
-installer prompts before copying the Bash configuration and configurations for
-the selected additional shells. Xonsh configuration is available for all four
-distros. Starship TOML files have a separate prompt for Bash and, when selected,
-Fish. The installer also copies terminal and desktop configuration files and
-uses `sudo` for system-wide wallpaper, NetworkManager, font, and package
-operations.
+space- or comma-separated list, or `all`/`none`). Bash is always installed.
+After shell selection, choose which selected shell Kitty should use by default;
+this changes Kitty's configuration without changing the system login shell. The
+installer then asks whether to copy the Bash configuration and configurations
+for the selected additional shells. When copied, Bash and Zsh get persistent,
+shared history; Bash gets programmable completion, and Zsh uses its built-in
+completion with suggestion/highlighting packages where available. Fish and
+Xonsh use their built-in history and completion. Xonsh configuration is
+available for all four distros. Starship TOML files have a separate prompt for
+Bash and, when selected, Fish. The installer also copies terminal and desktop
+configuration files and uses `sudo` for system-wide wallpaper, NetworkManager,
+font, and package operations.
 
 ## Bash aliases
 

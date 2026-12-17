@@ -2,6 +2,7 @@
 HISTFILE=~/.histfile
 HISTSIZE=1000
 SAVEHIST=1000
+setopt appendhistory sharehistory hist_ignore_dups
 unsetopt beep
 bindkey -e
 # End of lines configured by zsh-newuser-install
@@ -47,8 +48,10 @@ alias c="clear"
 #End
 for zsh_plugin in \
   /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  "$HOME/zsh-autocomplete/zsh-autocomplete.plugin.zsh" \
   /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
-  "$HOME/zsh-autocomplete/zsh-autocomplete.plugin.zsh"; do
+  /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do
   if [[ -r "$zsh_plugin" ]]; then
     source "$zsh_plugin"
   fi
