@@ -8,10 +8,12 @@ account avatars, and Linux distribution-specific package configurations.
 
 Clone the repository and run the installer from the repository directory:
 
+```bash
 git clone https://github.com/corrobrind/My_Configuration_Files.git
 cd My_Configuration_Files
 chmod +x install.sh
 ./install.sh
+```
 
 The installer asks which distro of `ubuntu`, `arch`, `fedora`, or `opensuse`, then
 prompts before copying the Bash and Fish configurations and Starship TOML files.
