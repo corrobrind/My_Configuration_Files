@@ -27,78 +27,155 @@ setup_shared_tools() {
     tldr --update 2>/dev/null || true
 }
 
-select_shells() {
+checkbox_select() {
+    local title="$1"
+    local single=false
     local selection
+    local token
+    local index
+    local matched
     local invalid
-    local select_all
-    local select_none
-    local shell
-    local -a requested
+    local mark
+    local i
+    shift
+    if [[ "${1:-}" == "--single" ]]; then
+        single=true
+        shift
+    fi
+    local -a options=("$@")
+    local -a checked=()
+    local -a requested=()
+    local -a toggle_indices=()
+
+    for i in "${!options[@]}"; do
+        checked[i]=false
+    done
 
     while true; do
-        read -r -p "Which additional shells do you want to install? Enter fish, xonsh, and/or zsh (or all/none): " selection
-        selection="${selection,,}"
-        selection="${selection//,/ }"
-        if [[ ! "$selection" =~ [^[:space:]] ]]; then
-            echo "Enter at least one shell, all, or none." >&2
-            continue
+        printf '\n%s\n' "$title"
+        for i in "${!options[@]}"; do
+            mark=" "
+            if [[ "${checked[$i]}" == true ]]; then
+                mark=x
+            fi
+            printf '  %d. [%s] %s\n' "$((i + 1))" "$mark" "${options[$i]}"
+        done
+
+        if [[ "$single" == true ]]; then
+            read -r -p "Choose one option by number or name; press Enter to finish: " selection
+        else
+            read -r -p "Toggle by number or name; use all/none, or press Enter to finish: " selection
         fi
-        requested=()
-        read -r -a requested <<< "$selection"
+        selection="${selection,,}"
+        if [[ -z "$selection" || "$selection" == done ]]; then
+            break
+        fi
 
-        INSTALL_FISH=false
-        INSTALL_XONSH=false
-        INSTALL_ZSH=false
-        invalid=false
-        select_all=false
-        select_none=false
-
-        for shell in "${requested[@]}"; do
-            case "$shell" in
-                fish) INSTALL_FISH=true ;;
-                xonsh) INSTALL_XONSH=true ;;
-                zsh) INSTALL_ZSH=true ;;
-                all) select_all=true ;;
-                none) select_none=true ;;
-                *)
-                    echo "Unknown shell: $shell" >&2
-                    invalid=true
-                    break
+        if [[ "$single" == true ]]; then
+            if [[ "$selection" == all || "$selection" == none ]]; then
+                echo "Choose exactly one option." >&2
+                continue
+            fi
+        else
+            case "$selection" in
+                all)
+                    for i in "${!options[@]}"; do
+                        checked[i]=true
+                    done
+                    continue
+                    ;;
+                none)
+                    for i in "${!options[@]}"; do
+                        checked[i]=false
+                    done
+                    continue
                     ;;
             esac
+        fi
+
+        selection="${selection//,/ }"
+        requested=()
+        read -r -a requested <<< "$selection"
+        if [[ "$single" == true && "${#requested[@]}" -ne 1 ]]; then
+            echo "Choose exactly one option." >&2
+            continue
+        fi
+
+        toggle_indices=()
+        invalid=false
+
+        for token in "${requested[@]}"; do
+            matched=false
+            for i in "${!options[@]}"; do
+                if [[ "$token" == "$((i + 1))" || "$token" == "${options[$i]}" ]]; then
+                    toggle_indices+=("$i")
+                    matched=true
+                    break
+                fi
+            done
+
+            if [[ "$matched" != true ]]; then
+                echo "Unknown option: $token" >&2
+                invalid=true
+            fi
         done
 
         if [[ "$invalid" == true ]]; then
             continue
         fi
 
-        if [[ "$select_all" == true && "$select_none" == true ]] ||
-            [[ "$select_none" == true && "${#requested[@]}" -ne 1 ]]; then
-            echo "Enter either all, none, or a list of shells." >&2
-            continue
-        fi
+        for index in "${toggle_indices[@]}"; do
+            if [[ "$single" == true ]]; then
+                for i in "${!options[@]}"; do
+                    checked[i]=false
+                done
+                checked[index]=true
+            else
+                if [[ "${checked[$index]}" == true ]]; then
+                    checked[index]=false
+                else
+                    checked[index]=true
+                fi
+            fi
+        done
+    done
 
-        if [[ "$select_all" == true ]]; then
-            INSTALL_FISH=true
-            INSTALL_XONSH=true
-            INSTALL_ZSH=true
+    CHECKBOX_SELECTION=()
+    for i in "${!options[@]}"; do
+        if [[ "${checked[$i]}" == true ]]; then
+            CHECKBOX_SELECTION+=("${options[$i]}")
         fi
+    done
+}
 
-        SELECTED_SHELLS=(bash)
-        SHELL_PACKAGES=(bash)
-        if [[ "$INSTALL_FISH" == true ]]; then
-            SELECTED_SHELLS+=(fish)
-            SHELL_PACKAGES+=(fish)
-        fi
-        if [[ "$INSTALL_XONSH" == true ]]; then
-            SELECTED_SHELLS+=(xonsh)
-            SHELL_PACKAGES+=(xonsh)
-        fi
-        if [[ "$INSTALL_ZSH" == true ]]; then
-            SELECTED_SHELLS+=(zsh)
-            SHELL_PACKAGES+=(zsh)
-        fi
-        break
+select_shells() {
+    local shell
+
+    checkbox_select "Select any additional shells:" fish xonsh zsh
+    INSTALL_FISH=false
+    INSTALL_XONSH=false
+    INSTALL_ZSH=false
+    SELECTED_SHELLS=(bash)
+    SHELL_PACKAGES=(bash)
+
+    for shell in "${CHECKBOX_SELECTION[@]}"; do
+        case "$shell" in
+            fish)
+                INSTALL_FISH=true
+                SELECTED_SHELLS+=(fish)
+                SHELL_PACKAGES+=(fish)
+                ;;
+            xonsh)
+                INSTALL_XONSH=true
+                SELECTED_SHELLS+=(xonsh)
+                SHELL_PACKAGES+=(xonsh)
+                ;;
+            zsh)
+                INSTALL_ZSH=true
+                SELECTED_SHELLS+=(zsh)
+                SHELL_PACKAGES+=(zsh)
+                ;;
+        esac
     done
 }
 
@@ -122,21 +199,14 @@ select_terminal() {
 }
 
 select_default_shell() {
-    local selection
-    local shell
-
     while true; do
-        read -r -p "Which selected shell should $TERMINAL use by default (${SELECTED_SHELLS[*]})? " selection
-        selection="${selection,,}"
+        checkbox_select "Choose the default shell for $TERMINAL:" --single "${SELECTED_SHELLS[@]}"
+        if ((${#CHECKBOX_SELECTION[@]} == 1)); then
+            DEFAULT_SHELL="${CHECKBOX_SELECTION[0]}"
+            return
+        fi
 
-        for shell in "${SELECTED_SHELLS[@]}"; do
-            if [[ "$selection" == "$shell" ]]; then
-                DEFAULT_SHELL="$shell"
-                return
-            fi
-        done
-
-        echo "Choose one of the selected shells: ${SELECTED_SHELLS[*]}." >&2
+        echo "Select default shell. (choose one)" >&2
     done
 }
 
@@ -327,6 +397,110 @@ add_shell_config_packages() {
     fi
 }
 
+select_web_browsers() {
+    checkbox_select "Select web browsers to install:" librewolf brave chrome chromium zen
+    SELECTED_BROWSERS=("${CHECKBOX_SELECTION[@]}")
+}
+
+browser_package_name() {
+    case "$1:$DISTRO" in
+        librewolf:*) printf '%s\n' librewolf ;;
+        brave:arch) printf '%s\n' brave ;;
+        brave:*) printf '%s\n' brave-browser ;;
+        chrome:arch) printf '%s\n' google-chrome ;;
+        chrome:*) printf '%s\n' google-chrome-stable ;;
+        chromium:ubuntu) printf '%s\n' chromium-browser ;;
+        chromium:*) printf '%s\n' chromium ;;
+        zen:*) printf '%s\n' zen-browser ;;
+        *) return 1 ;;
+    esac
+}
+
+browser_flatpak_app() {
+    case "$1" in
+        librewolf) printf '%s\n' io.gitlab.librewolf-community ;;
+        brave) printf '%s\n' com.brave.Browser ;;
+        chrome) printf '%s\n' com.google.Chrome ;;
+        chromium) printf '%s\n' org.chromium.Chromium ;;
+        zen) printf '%s\n' app.zen_browser.zen ;;
+        *) return 1 ;;
+    esac
+}
+
+browser_package_available() {
+    local package="$1"
+
+    case "$DISTRO" in
+        ubuntu)
+            apt-cache policy "$package" 2>/dev/null |
+                awk '$1 == "Candidate:" && $2 != "(none)" { found = 1 } END { exit !found }'
+            ;;
+        arch)
+            pacman -Si "$package" >/dev/null 2>&1
+            ;;
+        fedora)
+            dnf list --available "$package" 2>/dev/null |
+                awk -v prefix="$package." 'index($1, prefix) == 1 { found = 1 } END { exit !found }'
+            ;;
+        opensuse)
+            zypper --quiet search --match-exact --type package "$package" 2>/dev/null |
+                awk -F'|' -v package="$package" '
+                    NF >= 3 {
+                        gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2)
+                        if ($2 == package) found = 1
+                    }
+                    END { exit !found }
+                '
+            ;;
+    esac
+}
+
+install_selected_browsers() {
+    local browser
+    local package
+    local -a repo_packages=()
+    local -a flatpak_apps=()
+
+    select_web_browsers
+    if ((${#SELECTED_BROWSERS[@]} == 0)); then
+        echo "Skipping browser installation."
+        return
+    fi
+
+    for browser in "${SELECTED_BROWSERS[@]}"; do
+        package="$(browser_package_name "$browser")"
+        if browser_package_available "$package"; then
+            repo_packages+=("$package")
+        else
+            flatpak_apps+=("$(browser_flatpak_app "$browser")")
+        fi
+    done
+
+    if ((${#repo_packages[@]} > 0)); then
+        case "$DISTRO" in
+            ubuntu) sudo apt install -y --no-install-recommends "${repo_packages[@]}" ;;
+            arch) sudo pacman -S --needed --noconfirm "${repo_packages[@]}" ;;
+            fedora) sudo dnf install -y "${repo_packages[@]}" ;;
+            opensuse) sudo zypper --non-interactive install "${repo_packages[@]}" ;;
+        esac
+    fi
+
+    if ((${#flatpak_apps[@]} > 0)); then
+        if ! command -v flatpak >/dev/null 2>&1; then
+            case "$DISTRO" in
+                ubuntu) sudo apt install -y --no-install-recommends flatpak ;;
+                arch) sudo pacman -S --needed --noconfirm flatpak ;;
+                fedora) sudo dnf install -y flatpak ;;
+                opensuse) sudo zypper --non-interactive install flatpak ;;
+            esac
+        fi
+
+        sudo flatpak remote-add --system --if-not-exists flathub \
+            https://flathub.org/repo/flathub.flatpakrepo
+        sudo flatpak install --system --assumeyes flathub "${flatpak_apps[@]}"
+    fi
+}
+
 copy_distro_configs() {
     local fish_config="$1"
     local bash_config="$2"
@@ -487,6 +661,7 @@ case "$DISTRO" in
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo apt install -y --no-install-recommends "${packages[@]}"
+        install_selected_browsers
         setup_shared_tools
         copy_distro_configs "config_ubuntu.fish" "bashrc_ubuntu" "xonshrc_ubuntu" "zshrc_ubuntu"
         ;;
@@ -497,6 +672,7 @@ case "$DISTRO" in
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo pacman -Syu --needed --noconfirm "${packages[@]}"
+        install_selected_browsers
         setup_shared_tools
         copy_distro_configs "config_arch.fish" "bashrc_arch" "xonshrc_arch" "zshrc_arch"
         fc-cache -fv
@@ -515,6 +691,7 @@ case "$DISTRO" in
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo dnf install -y "${packages[@]}"
+        install_selected_browsers
         setup_shared_tools
         copy_distro_configs "config_fedora.fish" "bashrc_fedora" "xonshrc_fedora" "zshrc_fedora"
         fc-cache -fv
@@ -528,6 +705,7 @@ case "$DISTRO" in
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo zypper --non-interactive install "${packages[@]}"
+        install_selected_browsers
         opi -n nerd-fonts-firacode
         setup_shared_tools
         copy_distro_configs "config_opensuse.fish" "bashrc_opensuse" "xonshrc_opensuse" "zshrc_opensuse"
