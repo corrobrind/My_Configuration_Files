@@ -39,7 +39,7 @@ alias emacs="emacsclient -c -a 'emacs'"
 # apt commands
 alias install='sudo zypper install'
 alias remove='sudo zypper remove'
-alias upall="sudo zypper update && flatpak update"
+alias upall="sudo zypper dup && flatpak update"
 alias cleanup='sudo zypper clean -a' # remove orphaned packages and clean cache
 alias distup='zypper dist-upgrade'
 
