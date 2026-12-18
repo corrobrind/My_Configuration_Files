@@ -701,12 +701,18 @@ case "$DISTRO" in
         echo "Running Opensuse specific commands"
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
-        packages=("$TERMINAL_PACKAGE" lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer nyancat python3 python-pipx curl opi steam)
+        packages=("$TERMINAL_PACKAGE" lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer nyancat python3 python-pipx curl steam)
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo zypper --non-interactive install "${packages[@]}"
+        mkdir -p "$HOME/.local/share/fonts"
+        (
+            cd "$HOME/.local/share/fonts"
+            curl -fLO https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.zip
+            unzip FiraCode.zip
+            fc-cache -fv
+        )
         install_selected_browsers
-        opi -n nerd-fonts-firacode
         setup_shared_tools
         copy_distro_configs "config_opensuse.fish" "bashrc_opensuse" "xonshrc_opensuse" "zshrc_opensuse"
         fc-cache -fv
