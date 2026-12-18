@@ -345,20 +345,9 @@ configure_alacritty() {
     fi
 }
 
-configure_fastfetch_logo() {
-    if [[ "$TERMINAL" != kitty ]] || command -v konsole >/dev/null 2>&1; then
-        sed -i '/^[[:space:]]*"logo":[[:space:]]*{/,/^[[:space:]]*},[[:space:]]*$/d' \
-            "$CONFIG_DIR/fastfetch/config.jsonc"
-    fi
-}
-
 copy_fastfetch_config() {
     mkdir -p "$CONFIG_DIR/fastfetch"
     cp "$BASE_DIR/fastfetch/config.jsonc" "$CONFIG_DIR/fastfetch/"
-    if [[ "$TERMINAL" == kitty ]]; then
-        cp -r "$BASE_DIR/fastfetch/assets" "$CONFIG_DIR/fastfetch/"
-    fi
-    configure_fastfetch_logo
 }
 
 select_shell_config_copy() {
@@ -687,7 +676,7 @@ case "$DISTRO" in
         sudo dnf install -y \
             "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
             "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
-        packages=(rust-lsd qtpass "$TERMINAL_PACKAGE" fastfetch btop bat rust-zoxide rust-tealdeer tmux starship asciiquarium nyancat python3 pipx curl fira-code-nerd-fonts steam)
+        packages=(lsd qtpass "$TERMINAL_PACKAGE" fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 pipx curl fira-code-nerd-fonts steam)
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo dnf install -y "${packages[@]}"
@@ -701,7 +690,7 @@ case "$DISTRO" in
         echo "Running Opensuse specific commands"
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
-        packages=("$TERMINAL_PACKAGE" lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer nyancat python3 python-pipx curl steam)
+        packages=("$TERMINAL_PACKAGE" lsd qtpass fastfetch btop bat zoxide starship tmux tldr nyancat python3 python-pipx curl steam)
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo zypper --non-interactive install "${packages[@]}"
