@@ -41,6 +41,12 @@ install_firacode_nerd_font() {
     )
 }
 
+install_xonsh_xontribs() {
+    if [[ "$INSTALL_XONSH" == true ]]; then
+        xonsh --no-rc -c 'xpip install xontrib-prompt-starship'
+    fi
+}
+
 checkbox_select() {
     local title="$1"
     local single=false
@@ -197,9 +203,13 @@ select_terminal() {
     local selection
 
     while true; do
-        read -r -p "Which terminal should be installed and configured (kitty/alacritty)? " selection
+        read -r -p "Which terminal should be installed and configured (kitty/alacritty; press Enter to skip)? " selection
         selection="${selection,,}"
         case "$selection" in
+            "")
+                echo "Skipping terminal installation and configuration."
+                return
+                ;;
             kitty|alacritty)
                 TERMINAL="$selection"
                 TERMINAL_PACKAGE="$selection"
@@ -213,8 +223,14 @@ select_terminal() {
 }
 
 select_default_shell() {
+    local title="Choose the default shell:"
+
+    if [[ -n "$TERMINAL" ]]; then
+        title="Choose the default shell for $TERMINAL:"
+    fi
+
     while true; do
-        checkbox_select "Choose the default shell for $TERMINAL:" --single "${SELECTED_SHELLS[@]}"
+        checkbox_select "$title" --single "${SELECTED_SHELLS[@]}"
         if ((${#CHECKBOX_SELECTION[@]} == 1)); then
             DEFAULT_SHELL="${CHECKBOX_SELECTION[0]}"
             return
@@ -418,8 +434,14 @@ add_shell_config_packages() {
     fi
 }
 
+add_terminal_package() {
+    if [[ -n "$TERMINAL_PACKAGE" ]]; then
+        packages+=("$TERMINAL_PACKAGE")
+    fi
+}
+
 select_web_browsers() {
-    checkbox_select "Select web browsers to install:" librewolf brave chrome chromium zen
+    checkbox_select "Select web browsers to install (press Enter to skip):" librewolf brave chrome chromium zen
     SELECTED_BROWSERS=("${CHECKBOX_SELECTION[@]}")
 }
 
@@ -562,7 +584,6 @@ copy_distro_configs() {
     fi
     if [[ "$INSTALL_XONSH" == true ]]; then
         cp "$BASE_DIR/$xonsh_config" "$HOME/.xonshrc"
-        xonsh -c 'xpip install xontrib-prompt-starship'
     fi
     if [[ "$INSTALL_ZSH" == true ]]; then
         cp "$BASE_DIR/$zsh_config" "$HOME/.zshrc"
@@ -575,18 +596,6 @@ copy_distro_configs() {
 if [[ $- == *i* ]] && command -v fastfetch >/dev/null 2>&1; then
     fastfetch
 fi
-EOF
-            ;;
-        fish)
-            cat >> "$FISH_CONFIG_DIR/config.fish" <<'EOF'
-
-if status is-interactive
-    function fish_greeting
-        if command -q fastfetch
-            fastfetch --config $HOME/.config/fastfetch/config.jsonc
-        end
-    end
-end
 EOF
             ;;
         xonsh)
@@ -606,6 +615,19 @@ fi
 EOF
             ;;
     esac
+
+    if [[ "$INSTALL_FISH" == true && ( "$DEFAULT_SHELL" == fish || "$TERMINAL" == kitty ) ]]; then
+        cat >> "$FISH_CONFIG_DIR/config.fish" <<'EOF'
+
+if status is-interactive
+    function fish_greeting
+        if command -q fastfetch
+            fastfetch --config $HOME/.config/fastfetch/config.jsonc
+        end
+    end
+end
+EOF
+    fi
 }
 
 copy_starship_configs() {
@@ -675,8 +697,10 @@ sudo mkdir -p /etc/NetworkManager/conf.d
 
 # Copy dot files to their appropriate locations.
 copy_fastfetch_config
-cp -r "$BASE_DIR/kitty" "$CONFIG_DIR/"
-sed -i -E "s|^[[:space:]]*shell[[:space:]].*|shell $DEFAULT_SHELL|" "$CONFIG_DIR/kitty/kitty.conf"
+if [[ "$TERMINAL" == kitty ]]; then
+    cp -r "$BASE_DIR/kitty" "$CONFIG_DIR/"
+    sed -i -E "s|^[[:space:]]*shell[[:space:]].*|shell $DEFAULT_SHELL|" "$CONFIG_DIR/kitty/kitty.conf"
+fi
 
 sudo cp -r "$BASE_DIR/Wallpapers/Anime" /usr/share/wallpapers/
 sudo cp -r "$BASE_DIR/Wallpapers/Painted Landscapes" /usr/share/wallpapers/
@@ -697,7 +721,8 @@ case "$DISTRO" in
         if apt-cache policy steam-installer | grep -q 'Candidate: [^()]'; then
             steam_package=steam-installer
         fi
-        packages=("$TERMINAL_PACKAGE" fastfetch btop lsd qtpass trash-cli bat zoxide tealdeer tmux starship asciiquarium nyancat python3 pipx curl unzip fontconfig "$steam_package")
+        packages=(fastfetch btop lsd qtpass trash-cli bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl unzip fontconfig "$steam_package")
+        add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo apt install -y --no-install-recommends "${packages[@]}"
@@ -710,7 +735,8 @@ case "$DISTRO" in
 
     arch)
         echo "Running Arch Linux specific commands"
-        packages=("$TERMINAL_PACKAGE" lsd qtpass trash-cli fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python python-pipx curl ttf-firacode-nerd fontconfig steam)
+        packages=(lsd qtpass trash-cli fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python curl ttf-firacode-nerd fontconfig steam)
+        add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo pacman -Syu --needed --noconfirm "${packages[@]}"
@@ -730,7 +756,8 @@ case "$DISTRO" in
         sudo dnf install -y \
             "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
             "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
-        packages=(lsd qtpass trash-cli "$TERMINAL_PACKAGE" fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 pipx curl fira-code-nerd-fonts fontconfig steam)
+        packages=(lsd qtpass trash-cli fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 curl fira-code-nerd-fonts fontconfig steam)
+        add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo dnf install -y "${packages[@]}"
@@ -745,7 +772,8 @@ case "$DISTRO" in
         echo "Running Opensuse specific commands"
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
-        packages=("$TERMINAL_PACKAGE" lsd qtpass trash-cli fastfetch btop bat zoxide starship tmux tldr nyancat python3 python-pipx curl unzip fontconfig steam)
+        packages=(lsd qtpass trash-cli fastfetch btop bat zoxide starship tmux tldr nyancat python3 curl unzip fontconfig steam)
+        add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo zypper --non-interactive install "${packages[@]}"
@@ -764,5 +792,6 @@ case "$DISTRO" in
 
 esac
 
+install_xonsh_xontribs
 configure_alacritty
 
