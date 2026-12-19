@@ -27,6 +27,20 @@ setup_shared_tools() {
     tldr --update 2>/dev/null || true
 }
 
+install_firacode_nerd_font() {
+    local font_dir="$HOME/.local/share/fonts"
+
+    mkdir -p "$font_dir"
+    (
+        cd "$font_dir"
+        curl --fail --location --retry 3 \
+            https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.zip \
+            --output FiraCode.zip
+        unzip -o FiraCode.zip
+        fc-cache -fv
+    )
+}
+
 checkbox_select() {
     local title="$1"
     local single=false
@@ -346,8 +360,26 @@ configure_alacritty() {
 }
 
 copy_fastfetch_config() {
+    local fastfetch_config="$CONFIG_DIR/fastfetch/config.jsonc"
+
     mkdir -p "$CONFIG_DIR/fastfetch"
-    cp "$BASE_DIR/fastfetch/config.jsonc" "$CONFIG_DIR/fastfetch/"
+    cp "$BASE_DIR/fastfetch/config.jsonc" "$fastfetch_config"
+    mkdir -p "$CONFIG_DIR/fastfetch/assets"
+    cp -r "$BASE_DIR/fastfetch/assets/." "$CONFIG_DIR/fastfetch/assets/"
+
+    if [[ "$TERMINAL" == kitty ]]; then
+        sed -i '/"modules": \[/i\
+    "logo": {\
+        "source": "~/.config/fastfetch/assets/*.png",\
+        "type": "kitty-direct",\
+        "width": 32,\
+        "height": 20,\
+        "padding": {\
+            "top": 3,\
+            "left": 3\
+        }\
+    },' "$fastfetch_config"
+    fi
 }
 
 select_shell_config_copy() {
@@ -444,6 +476,23 @@ browser_package_available() {
     esac
 }
 
+install_flatpak_apps() {
+    local -a flatpak_apps=("$@")
+
+    if ! command -v flatpak >/dev/null 2>&1; then
+        case "$DISTRO" in
+            ubuntu) sudo apt install -y --no-install-recommends flatpak ;;
+            arch) sudo pacman -S --needed --noconfirm flatpak ;;
+            fedora) sudo dnf install -y flatpak ;;
+            opensuse) sudo zypper --non-interactive install flatpak ;;
+        esac
+    fi
+
+    sudo flatpak remote-add --system --if-not-exists flathub \
+        https://flathub.org/repo/flathub.flatpakrepo
+    sudo flatpak install --system --assumeyes flathub "${flatpak_apps[@]}"
+}
+
 install_selected_browsers() {
     local browser
     local package
@@ -475,18 +524,22 @@ install_selected_browsers() {
     fi
 
     if ((${#flatpak_apps[@]} > 0)); then
-        if ! command -v flatpak >/dev/null 2>&1; then
-            case "$DISTRO" in
-                ubuntu) sudo apt install -y --no-install-recommends flatpak ;;
-                arch) sudo pacman -S --needed --noconfirm flatpak ;;
-                fedora) sudo dnf install -y flatpak ;;
-                opensuse) sudo zypper --non-interactive install flatpak ;;
-            esac
-        fi
+        install_flatpak_apps "${flatpak_apps[@]}"
+    fi
+}
 
-        sudo flatpak remote-add --system --if-not-exists flathub \
-            https://flathub.org/repo/flathub.flatpakrepo
-        sudo flatpak install --system --assumeyes flathub "${flatpak_apps[@]}"
+install_protonup_qt() {
+    local package=protonup-qt
+
+    if browser_package_available "$package"; then
+        case "$DISTRO" in
+            ubuntu) sudo apt install -y --no-install-recommends "$package" ;;
+            arch) sudo pacman -S --needed --noconfirm "$package" ;;
+            fedora) sudo dnf install -y "$package" ;;
+            opensuse) sudo zypper --non-interactive install "$package" ;;
+        esac
+    else
+        install_flatpak_apps net.davidotek.pupgui2
     fi
 }
 
@@ -622,10 +675,8 @@ sudo mkdir -p /etc/NetworkManager/conf.d
 
 # Copy dot files to their appropriate locations.
 copy_fastfetch_config
-if [[ "$TERMINAL" == kitty ]]; then
-    cp -r "$BASE_DIR/kitty" "$CONFIG_DIR/"
-    sed -i -E "s|^[[:space:]]*shell[[:space:]].*|shell $DEFAULT_SHELL|" "$CONFIG_DIR/kitty/kitty.conf"
-fi
+cp -r "$BASE_DIR/kitty" "$CONFIG_DIR/"
+sed -i -E "s|^[[:space:]]*shell[[:space:]].*|shell $DEFAULT_SHELL|" "$CONFIG_DIR/kitty/kitty.conf"
 
 sudo cp -r "$BASE_DIR/Wallpapers/Anime" /usr/share/wallpapers/
 sudo cp -r "$BASE_DIR/Wallpapers/Painted Landscapes" /usr/share/wallpapers/
@@ -646,10 +697,12 @@ case "$DISTRO" in
         if apt-cache policy steam-installer | grep -q 'Candidate: [^()]'; then
             steam_package=steam-installer
         fi
-        packages=("$TERMINAL_PACKAGE" fastfetch btop lsd qtpass bat zoxide tealdeer tmux starship asciiquarium nyancat python3 pipx curl "$steam_package")
+        packages=("$TERMINAL_PACKAGE" fastfetch btop lsd qtpass trash-cli bat zoxide tealdeer tmux starship asciiquarium nyancat python3 pipx curl unzip fontconfig "$steam_package")
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo apt install -y --no-install-recommends "${packages[@]}"
+        install_firacode_nerd_font
+        install_protonup_qt
         install_selected_browsers
         setup_shared_tools
         copy_distro_configs "config_ubuntu.fish" "bashrc_ubuntu" "xonshrc_ubuntu" "zshrc_ubuntu"
@@ -657,10 +710,11 @@ case "$DISTRO" in
 
     arch)
         echo "Running Arch Linux specific commands"
-        packages=("$TERMINAL_PACKAGE" lsd qtpass fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python python-pipx curl ttf-firacode-nerd steam)
+        packages=("$TERMINAL_PACKAGE" lsd qtpass trash-cli fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python python-pipx curl ttf-firacode-nerd fontconfig steam)
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo pacman -Syu --needed --noconfirm "${packages[@]}"
+        install_protonup_qt
         install_selected_browsers
         setup_shared_tools
         copy_distro_configs "config_arch.fish" "bashrc_arch" "xonshrc_arch" "zshrc_arch"
@@ -676,10 +730,11 @@ case "$DISTRO" in
         sudo dnf install -y \
             "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
             "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
-        packages=(lsd qtpass "$TERMINAL_PACKAGE" fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 pipx curl fira-code-nerd-fonts steam)
+        packages=(lsd qtpass trash-cli "$TERMINAL_PACKAGE" fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 pipx curl fira-code-nerd-fonts fontconfig steam)
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo dnf install -y "${packages[@]}"
+        install_protonup_qt
         install_selected_browsers
         setup_shared_tools
         copy_distro_configs "config_fedora.fish" "bashrc_fedora" "xonshrc_fedora" "zshrc_fedora"
@@ -690,17 +745,12 @@ case "$DISTRO" in
         echo "Running Opensuse specific commands"
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
-        packages=("$TERMINAL_PACKAGE" lsd qtpass fastfetch btop bat zoxide starship tmux tldr nyancat python3 python-pipx curl steam)
+        packages=("$TERMINAL_PACKAGE" lsd qtpass trash-cli fastfetch btop bat zoxide starship tmux tldr nyancat python3 python-pipx curl unzip fontconfig steam)
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo zypper --non-interactive install "${packages[@]}"
-        mkdir -p "$HOME/.local/share/fonts"
-        (
-            cd "$HOME/.local/share/fonts"
-            curl -fLO https://github.com/ryanoasis/nerd-fonts/releases/latest/download/FiraCode.zip
-            unzip FiraCode.zip
-            fc-cache -fv
-        )
+        install_protonup_qt
+        install_firacode_nerd_font
         install_selected_browsers
         setup_shared_tools
         copy_distro_configs "config_opensuse.fish" "bashrc_opensuse" "xonshrc_opensuse" "zshrc_opensuse"

@@ -28,9 +28,11 @@ which terminal to install (`kitty` or `alacritty`), and which additional shells
 to install (`fish`, `xonsh`, and/or `zsh`, as a space- or comma-separated list,
 or `all`/`none`). Bash is always installed. Choose which selected shell the
 chosen terminal should use by default; this does not change the system login
-shell. Fastfetch uses its custom image logo with Kitty (only Kitty installs copy
-the image assets) and its default logo with Alacritty or when Konsole is
-installed. The installer then asks whether to copy the Bash configuration and
+shell. Fastfetch configuration and image assets are copied for either terminal.
+The Kitty image renderer is enabled only when Kitty is selected; Alacritty uses
+Fastfetch's default logo. The Kitty configuration is also copied and its shell
+is set even when Alacritty is selected. The installer installs FiraCode Nerd
+Font for Kitty. It then asks whether to copy the Bash configuration and
 configurations for the selected additional shells. When copied, Bash and Zsh
 get persistent, shared history; Bash gets
 programmable completion, and Zsh uses its built-in completion with

@@ -1,12 +1,13 @@
 #!/bin/bash
-DIR="${1:-$Home/Downloads}"
+DIR="${1:-$HOME/Downloads}"
 
-mkdir -p "DIR/Documents" "DIR/Pictures"
+mkdir -p "$DIR/Documents" "$DIR/Pictures"
 
-find "$DIR" -maxdepth 1 -type f -iname '*.pdf' \
-  -exec mv -n {} "DIR/Documents" \;
+shopt -s nullglob nocaseglob
+for file in "$DIR"/*.pdf; do
+  [[ -f "$file" ]] && mv -n -- "$file" "$DIR/Documents/"
+done
 
-find "$DIR" -maxdepth 1 -type f -iname '*.pdf' \
-  \( -iname '*.png' -o -iname '*.jpg' -iname '*.jpeg' \) \
-  -exec mv -n {} "$DIR/Pictures/" \;
-
+for file in "$DIR"/*.png "$DIR"/*.jpg "$DIR"/*.jpeg; do
+  [[ -f "$file" ]] && mv -n -- "$file" "$DIR/Pictures/"
+done
