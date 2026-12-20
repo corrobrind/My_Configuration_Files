@@ -756,7 +756,9 @@ install_user_scripts() {
     chmod 0755 "$scripts_dir/maintenance.sh"
     cp "$BASE_DIR/organizedlfolder.sh" "$scripts_dir/organizedlfolder.sh"
     chmod 0755 "$scripts_dir/organizedlfolder.sh"
-    echo "Installed maintenance and folder-organization scripts to $scripts_dir"
+    cp "$BASE_DIR/tests/organizedlfolder_test.sh" "$scripts_dir/organizedlfolder_test.sh"
+    chmod 0755 "$scripts_dir/organizedlfolder_test.sh"
+    echo "Installed maintenance, folder-organization, and test scripts to $scripts_dir"
 }
 
 copy_starship_configs() {

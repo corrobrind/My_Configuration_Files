@@ -2,7 +2,14 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SCRIPT="$SCRIPT_DIR/../organizedlfolder.sh"
+if [[ -f "$SCRIPT_DIR/organizedlfolder.sh" ]]; then
+  SCRIPT="$SCRIPT_DIR/organizedlfolder.sh"
+elif [[ -f "$SCRIPT_DIR/../organizedlfolder.sh" ]]; then
+  SCRIPT="$SCRIPT_DIR/../organizedlfolder.sh"
+else
+  printf 'Test failed: organizedlfolder.sh was not found beside the test or one directory above it.\n' >&2
+  exit 1
+fi
 TEST_DIR="$(mktemp -d)"
 ORGANIZED_MONTH="$(date +%Y/%m)"
 trap 'rm -rf -- "$TEST_DIR"' EXIT
