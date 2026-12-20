@@ -792,7 +792,7 @@ case "$DISTRO" in
             awk '$1 == "Candidate:" && $2 != "(none)" { found = 1 } END { exit !found }'; then
             steam_package=steam-installer
         fi
-        packages=(fastfetch btop lsd qtpass trash-cli bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl unzip fontconfig "$steam_package")
+        packages=(fastfetch btop lsd qtpass trash-cli bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl unzip fontconfig fonts-noto-cjk "$steam_package")
         add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
@@ -805,7 +805,7 @@ case "$DISTRO" in
 
     arch)
         echo "Running Arch Linux specific commands"
-        packages=(lsd qtpass trash-cli fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python curl ttf-firacode-nerd fontconfig steam)
+        packages=(lsd qtpass trash-cli fastfetch btop bat zoxide starship tmux tealdeer asciiquarium nyancat python curl ttf-firacode-nerd fontconfig noto-fonts-cjk steam)
         add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
@@ -825,7 +825,7 @@ case "$DISTRO" in
         sudo dnf install -y \
             "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
             "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
-        packages=(lsd qtpass trash-cli fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 curl fira-code-nerd-fonts fontconfig steam)
+        packages=(lsd qtpass trash-cli fastfetch btop bat zoxide tldr tmux starship asciiquarium nyancat python3 curl fira-code-nerd-fonts fontconfig google-noto-sans-cjk-fonts steam)
         add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
@@ -840,7 +840,7 @@ case "$DISTRO" in
         echo "Running Opensuse specific commands"
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
-        packages=(lsd qtpass trash-cli fastfetch btop bat zoxide starship tmux tldr nyancat python3 curl unzip fontconfig steam)
+        packages=(lsd qtpass trash-cli fastfetch btop bat zoxide starship tmux tldr nyancat python3 curl unzip fontconfig steam google-noto-sans-cjk-fonts)
         add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
