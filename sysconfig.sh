@@ -689,6 +689,12 @@ copy_starship_configs() {
     if [[ "$INSTALL_BASH" == true ]]; then
         selected_configs="Bash"
     fi
+    if [[ "$INSTALL_ZSH" == true ]]; then
+        if [[ -n "$selected_configs" ]]; then
+            selected_configs+=", "
+        fi
+        selected_configs+="Zsh"
+    fi
     if [[ "$INSTALL_FISH" == true ]]; then
         if [[ -n "$selected_configs" ]]; then
             selected_configs+=", "
@@ -696,7 +702,7 @@ copy_starship_configs() {
         selected_configs+="Fish"
     fi
     if [[ -z "$selected_configs" ]]; then
-        echo "Skipping Starship TOML files; Bash and Fish were not selected."
+        echo "Skipping Starship TOML files; Bash, Zsh, and Fish were not selected."
         return
     fi
 
@@ -706,6 +712,9 @@ copy_starship_configs() {
             y|yes)
                 if [[ "$INSTALL_BASH" == true ]]; then
                     cp "$BASE_DIR/starship_bash.toml" "$CONFIG_DIR/"
+                fi
+                if [[ "$INSTALL_ZSH" == true ]]; then
+                    cp "$BASE_DIR/starship_zsh.toml" "$CONFIG_DIR/"
                 fi
                 if [[ "$INSTALL_FISH" == true ]]; then
                     cp "$BASE_DIR/starship_fish.toml" "$CONFIG_DIR/"
