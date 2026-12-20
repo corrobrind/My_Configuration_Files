@@ -1,6 +1,9 @@
+# shellcheck shell=bash
+
 # Lines configured by zsh-newuser-install
 HISTFILE=~/.histfile
 HISTSIZE=1000
+# shellcheck disable=SC2034
 SAVEHIST=1000
 setopt appendhistory sharehistory hist_ignore_dups
 unsetopt beep
@@ -52,6 +55,7 @@ for zsh_plugin in \
   /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh \
   "$HOME/zsh-autocomplete/zsh-autocomplete.plugin.zsh"; do
   if [[ -r "$zsh_plugin" ]]; then
+    # shellcheck disable=SC1090
     source "$zsh_plugin"
   fi
 done
@@ -60,6 +64,7 @@ for zsh_plugin in \
   /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
   /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do
   if [[ -r "$zsh_plugin" ]]; then
+    # shellcheck disable=SC1090
     source "$zsh_plugin"
   fi
 done
