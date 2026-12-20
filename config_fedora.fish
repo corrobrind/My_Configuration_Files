@@ -31,10 +31,11 @@ alias .4='cd ../../../..'
 alias .5='cd ../../../../..'
 alias bd='cd -'
 alias x='exit'
-alias c='clear'
+alias cls='clear'
 
 # vim and emacs
 alias vim="nvim"
+alias vi="nvim"
 alias svi="sudo nvim"
 alias vis='nvim "+set si"'
 alias em="/usr/bin/emacs -nw"
@@ -42,7 +43,8 @@ alias emacs="emacsclient -c -a 'emacs'"
 
 alias install='sudo dnf install'
 alias remove='sudo dnf remove'
-alias upall="sudo dnf upgrade && flatpak update"
+alias upall="sudo dnf upgrade --refresh && flatpak update"
+alias update='upall'
 alias cleanup='sudo dnf autoremove && sudo dnf clean all ' # remove orphaned packages and clean cache
 
 # changing ls to lsd
@@ -50,6 +52,14 @@ alias ls='lsd -lh --group-directories-first' # my preferred listing
 alias la='lsd -a --group-directories-first' # all files and directories
 alias ll='lsd -ls --group-directories-first' # long format
 alias lt='lsd --tree --group-directories-first' # tree listing
+alias tree='tree -CAhF --dirsfirst'
+alias treed='tree -CAFd'
+alias mktar='tar -cvf'
+alias mkbz2='tar -cvjf'
+alias mkgz='tar -cvzf'
+alias untar='tar -xvf'
+alias unbz2='tar -xvjf'
+alias ungz='tar -xvzf'
 alias l.='lsd -a | egrep "^/."'
 
 # colorize grep output (good for log files)
