@@ -1,8 +1,6 @@
 # My Configuration Files
 
-Personal configuration files for Bash, Fish, Zsh, Kitty, Starship,
-Fastfetch, tmux, and desktop settings. The repository also includes wallpapers,
-account avatars, and Linux distribution-specific package configurations.
+This collection holds personal setup files for Bash, Fish, Zsh, Kitty, Starship, Fastfetch, tmux, along with desktop settings. On top of those, the repository carries wallpapers, account avatars, and package configurations tailored to each Linux distribution. 
 
 ## Screenshots
 
@@ -23,100 +21,26 @@ chmod +x sysconfig.sh
 ./sysconfig.sh
 ```
 
-The installer asks which distro of `ubuntu`, `arch`, `fedora`, or `opensuse`,
-which terminal to install (`kitty` or `alacritty`), and which additional shells
-to install (`fish` and/or `zsh`, as a space- or comma-separated list,
-or `all`/`none`). Bash is always installed. Choose which selected shell the
-chosen terminal should use by default; this does not change the system login
-shell. Fastfetch configuration and image assets are copied for either terminal.
-The Kitty image renderer is enabled only when Kitty is selected; Alacritty uses
-Fastfetch's default logo. The Kitty configuration is also copied and its shell
-is set even when Alacritty is selected. The installer installs FiraCode Nerd
-Font for Kitty. It then asks whether to copy the Bash configuration and
-configurations for the selected additional shells. When copied, Bash and Zsh
-get persistent, shared history; Bash gets
-programmable completion, and Zsh uses its built-in completion with
-suggestion/highlighting packages where available. Fish uses its built-in history
-and completion. Starship TOML files have a separate prompt for Bash and, when selected,
-Fish. The installer also copies terminal and desktop configuration files and
-uses `sudo` for system-wide wallpaper, NetworkManager, font, and package
-operations.
+The installer first asks which distribution you use among ubuntu, arch, fedora, or opensuse, which terminal to set up (kitty or alacritty), and which extra shells you want (fish and/or zsh, given as a space- or comma-separated list, or all or none). Bash is installed regardless. You then pick which chosen shell the selected terminal should use by default, a choice that does not touch the system login shell. Fastfetch configuration and image assets get copied for either terminal. The Kitty image renderer switches on only with Kitty; Alacritty keeps Fastfetch's default logo. Kitty's configuration is copied as well, and its shell is set even when Alacritty is the pick. FiraCode Nerd Font goes in for Kitty. After that, the installer asks whether to copy the Bash configuration plus the configurations for the extra shells you selected. Once copied, Bash and Zsh share a persistent history; Bash gains programmable completion, while Zsh leans on its built-in completion with suggestion and highlighting packages where available. Fish relies on its own built-in history and completion. Starship TOML files carry a separate prompt for Bash and, when selected, for Fish. The installer also copies terminal and desktop configuration files and calls sudo for system-wide wallpaper, NetworkManager, font, and package work.
 
-## Bash aliases
+Bash aliases
 
 The distro-specific Bash configuration files share aliases and helper functions:
 
-- **Navigation and listings:** `home`, `bd`, `..` through `.....`, and `cd..`
-  provide directory shortcuts. Changing directory automatically lists its
-  contents. `ls` and related aliases provide hidden, detailed, sorted, and
-  filtered listings.
-- **File operations and editors:** `cp` and `mv` confirm before overwriting,
-  `rm` uses `trash`, `mkdir` creates parent directories, and `000`, `644`,
-  `666`, `755`, and `777` apply recursive permissions. `vi`, `vim`, and `vis`
-  use Neovim; `svi` runs it with sudo.
-- **Search and system information:** `grep` uses ripgrep when available;
-  `h`, `p`, `f`, `ftext`, and `checkcommand` help search history, processes,
-  files, text, and command types. Other aliases report CPU-heavy processes,
-  open ports, IP addresses, logs, mounted filesystems, disk usage, and file
-  counts.
-- **Archives and utilities:** `mktar`, `mkbz2`, `mkgz`, `untar`, `unbz2`, and
-  `ungz` create or extract archives; `extract` handles common archive formats.
-  `tree`, `treed`, `sha1`, `clickpaste`, `kssh`, `docker-clean`, `alert`,
-  `rebootsafe`, and `rebootforce` provide additional helpers.
-- **Git and system helpers:** `gcom` stages and commits changes; `lazyg` also
-  pushes. `hug` and `lanm` restart their user services. `cat` uses `bat` or
-  `batcat` depending on detected distro family.
-- **Package management:** Arch uses Pacman, openSUSE uses Zypper, and Ubuntu
-  uses APT for the `install`, `remove`, `update`, and `upall` aliases; `upall`
-  also updates Flatpak. Fedora uses DNF. Only the Arch Bash configuration
-  defines `yayf`, a Yay-based package picker.
+Navigation and listings: home, bd, .. through ..... , and cd.. give directory shortcuts; changing directory lists its contents automatically. The ls and related aliases deliver hidden, detailed, sorted, and filtered listings. File operations and editors: cp and mv confirm before overwriting, rm sends files to trash, mkdir creates parent directories, and 000, 644, 666, 755, and 777 apply recursive permissions. vi, vim, and vis use Neovim, and svi runs it with sudo. Search and system information: grep uses ripgrep when available; h, p, f, ftext, and checkcommand help search history, processes, files, text, and command types. Further aliases report CPU-heavy processes, open ports, IP addresses, logs, mounted filesystems, disk usage, and file counts. Archives and utilities: mktar, mkbz2, mkgz, untar, unbz2, and ungz create or extract archives, and extract handles common archive formats. tree, treed, sha1, clickpaste, kssh, docker-clean, alert, rebootsafe, and rebootforce add further helpers. Git and system helpers: gcom stages and commits changes, while lazyg also pushes. hug and lanm restart their user services. cat uses bat or batcat depending on the detected distro family. Package management: Arch uses Pacman, openSUSE uses Zypper, and Ubuntu uses APT for the install, remove, update, and upall aliases, with upall also updating Flatpak. Fedora uses DNF. Only the Arch Bash configuration defines yayf, a Yay-based package picker.
 
-The Bash configuration also sets history and XDG environment defaults, and
-initializes Zoxide and Starship when available. Check the selected
-`bashrc_<distro>` file for its exact package commands.
+The Bash configuration also sets history and XDG environment defaults and initializes Zoxide and Starship when available. Check the selected bashrc_ file for its exact package commands.
 
-## Fish aliases
+Fish aliases
 
-All distro-specific Fish configurations provide:
+Each distribution-specific Fish configuration comes with the following:
 
-- **Navigation:** `cd` uses `z`, while `..`, `...`, `.3`, `.4`, and `.5`
-  provide progressively higher parent-directory shortcuts.
-- **Listing and tools:** `ls`, `la`, `ll`, `lt`, and `l.` use `lsd` for
-  grouped-directory, hidden-file, long-format, and tree listings. `cat` uses
-  `bat`, `top` uses `btop`, and `df` uses `duf`.
-- **Git:** `addall`, `addup`, `branch`, `checkout`, `commit`, `fetch`,
-  `pull`, `push`, `tap`, and `newtag`.
-- **Package management:** `install`, `remove`, `cleanup`, and `upall` use
-  Pacman on Arch, DNF on Fedora, Zypper on openSUSE, and APT on Ubuntu.
-  Arch additionally has `paccache`; openSUSE has `distup`.
-- **Safe and useful commands:** `cp`, `mv`, `rm`, `mkdir`, `ping`, `ps`,
-  `less`, `freshclam`, `grep`, `egrep`, `fgrep`, `cat`, and `df`.
-- **Editors and terminal tools:** `vim`, `vis`, `svi`, `em`, `emacs`,
-  `top`, `jctl`, `ssn`, `sr`, `umatrix`, `nyan`, and `fortune`.
-- **Arch mirror helpers:** The Arch configuration provides `mirror`,
-  `mirrors`, `mirrora`, `mirrord`, and `paccache` for mirror and cache
-  maintenance.
+Navigation differs by command: cd steps to the directory named by z, while the forms .. , ... , . 3, . 4, and . 5 move up to progressively higher parent directories. For listing and related tools, ls, la, ll, lt, and l call lsd to produce grouped-directory, hidden-file, long-format, and tree views, cat calls bat, top calls btop, and df calls duf. Git aliases cover addall, addup, branch, checkout, commit, fetch, pull, push, tap, and newtag. Package management uses install, remove, cleanup, and upall with Pacman on Arch, DNF on Fedora, Zypper on openSUSE, and APT on Ubuntu; Arch adds paccache and openSUSE adds distup. Safe and useful commands include cp, mv, rm, mkdir, ping, ps, less, freshclam, grep, egrep, fgrep, cat, and df. Editors and terminal tools include vim, vis, svi, em, emacs, top, jctl, ssn, sr, umatrix, nyan, and fortune. The Arch configuration also provides mirror, mirrors, mirrora, mirrord, and paccache for mirror and cache maintenance.
 
-Fish runs Fastfetch for interactive greetings and initializes Starship and
-Zoxide when installed. If `bat` is available, it also configures it as the
-manual-page pager.
+Fish launches Fastfetch for interactive greetings and starts Starship and Zoxide when they are installed. If bat is present, it also sets bat as the manual-page pager. Zsh aliases
 
-## Zsh aliases
+The distro-specific Zsh configuration files offer a shared set of aliases:
 
-The distro-specific Zsh configuration files provide a shared set of aliases:
+For listing and terminal tools, ls (lsd), lls (lsd -lh), lsa (lsd -alh), lst (lsd: tree), cat (bat), and top (btop). Among editors and utilities, svi runs Neovim with sudo, fortune uses fortune-cm. fortune, matrix runs unimatrix -afs 95, cdh changes to the home directory, cdr changes to /, x exits the shell, c clears it, and fpu updates Flatpak. Package management: every distro-specific Zsh configuration uses install, remove, and upall with its own package manager, Pacman on Arch, DNF on Fedora, Zypper on openSUSE, and APT on Ubuntu, and some upall aliases also update Flatpak.
 
-- **Listing and terminal tools:** `ls` (`lsd`), `lls` (`lsd -lh`), `lsa`
-  (`lsd -alh`), `lst` (`lsd --tree`), `cat` (`bat`), and `top` (`btop`).
-- **Editors and utilities:** `svi` runs Neovim with sudo,
-  `fortune` uses `fortune-cm.fortune`, `matrix` runs `unimatrix -afs 95`,
-  `cdh` changes to the home directory, `cdr` changes to `/`, `x` exits the
-  shell, `c` clears it, and `fpu` updates Flatpak.
-- **Package management:** All distro-specific Zsh configurations use `install`,
-  `remove`, and `upall` for their distro's package manager: Pacman on Arch, DNF
-  on Fedora, Zypper on openSUSE, and APT on Ubuntu. Some `upall` aliases also
-  update Flatpak.
-
-Zsh configurations also initialize Zoxide and Starship when available, run
-Fastfetch at startup, enable Emacs-style key bindings, and load available
-autosuggestions, syntax highlighting, and autocomplete plugins.
-
+Zsh configurations also initialize Zoxide and Starship when available, launch Fastfetch at startup, turn on Emacs-style key bindings, and load whatever autosuggestions, syntax highlighting, and autocomplete plugins are available. 
