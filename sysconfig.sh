@@ -80,7 +80,7 @@ checkbox_select() {
             read -r -p "Toggle by number or name; use all/none, or press Enter to finish: " selection
         fi
         selection="${selection,,}"
-        if [[ -z "$selection" || "$selection" == done ]]; then
+        if [[ -z "$selection" || "$selection" == "done" ]]; then
             break
         fi
 
@@ -227,48 +227,41 @@ select_default_shell() {
     done
 }
 
-set_ini_value() {
+set_toml_shell() {
     local file="$1"
-    local section="$2"
-    local key="$3"
-    local value="$4"
     local temporary_file
 
     mkdir -p "$(dirname -- "$file")"
     [[ -f "$file" ]] || : > "$file"
     temporary_file="$(mktemp "$(dirname -- "$file")/.tmp.XXXXXX")"
-    awk -v section="$section" -v key="$key" -v value="$value" '
-        BEGIN { in_section = 0; section_found = 0; key_written = 0 }
-        $0 == "[" section "]" {
-            section_found = 1
-            in_section = 1
+    awk -v program="$DEFAULT_SHELL" '
+        function write_shell() {
+            print "shell = { program = \"" program "\" }"
+            shell_written = 1
+        }
+        BEGIN { in_terminal = 0; terminal_found = 0; shell_written = 0 }
+        /^[[:space:]]*\[terminal\][[:space:]]*(#.*)?$/ {
+            if (in_terminal && !shell_written) write_shell()
+            in_terminal = 1
+            terminal_found = 1
             print
             next
         }
-        /^\[/ {
-            if (in_section && !key_written) {
-                print key "=" value
-                key_written = 1
-            }
-            in_section = 0
+        /^[[:space:]]*\[/ {
+            if (in_terminal && !shell_written) write_shell()
+            in_terminal = 0
         }
-        in_section && match($0, "^[[:space:]]*" key "[[:space:]]*=") {
-            if (!key_written) {
-                print key "=" value
-                key_written = 1
-            }
+        in_terminal && /^[[:space:]]*shell[[:space:]]*=/ {
+            if (!shell_written) write_shell()
             next
         }
         { print }
         END {
-            if (in_section && !key_written) {
-                print key "=" value
-                key_written = 1
-            }
-            if (!section_found) {
+            if (in_terminal && !shell_written) write_shell()
+            if (!terminal_found) {
                 if (NR > 0) print ""
-                print "[" section "]"
-                print key "=" value
+                print "[terminal]"
+                write_shell()
             }
         }
     ' "$file" > "$temporary_file"
@@ -352,13 +345,13 @@ configure_alacritty() {
     fi
 
     if [[ -f "$alacritty_config_dir/alacritty.toml" ]]; then
-        set_ini_value "$alacritty_config_dir/alacritty.toml" "shell" "program" "\"$DEFAULT_SHELL\""
+        set_toml_shell "$alacritty_config_dir/alacritty.toml"
     elif [[ -f "$alacritty_config_dir/alacritty.yml" ]]; then
         set_yaml_shell "$alacritty_config_dir/alacritty.yml"
     elif [[ -f "$alacritty_config_dir/alacritty.yaml" ]]; then
         set_yaml_shell "$alacritty_config_dir/alacritty.yaml"
     else
-        set_ini_value "$alacritty_config_dir/alacritty.toml" "shell" "program" "\"$DEFAULT_SHELL\""
+        set_toml_shell "$alacritty_config_dir/alacritty.toml"
     fi
 }
 
@@ -368,7 +361,7 @@ copy_fastfetch_config() {
     mkdir -p "$CONFIG_DIR/fastfetch"
     cp "$BASE_DIR/fastfetch/config.jsonc" "$fastfetch_config"
     mkdir -p "$CONFIG_DIR/fastfetch/assets"
-    cp -r "$BASE_DIR/fastfetch/assets/." "$CONFIG_DIR/fastfetch/assets/"
+    cp -R "$BASE_DIR/fastfetch/assets/." "$CONFIG_DIR/fastfetch/assets/"
 
     if [[ "$TERMINAL" == kitty ]]; then
         sed -i '/"modules": \[/i\
@@ -667,13 +660,21 @@ mkdir -p "$CONFIG_DIR"
 if [[ "$INSTALL_FISH" == true ]]; then
     mkdir -p "$FISH_CONFIG_DIR"
 fi
+
+case "$DISTRO" in
+    ubuntu) copy_distro_configs "config_ubuntu.fish" "bashrc_ubuntu" "zshrc_ubuntu" ;;
+    arch) copy_distro_configs "config_arch.fish" "bashrc_arch" "zshrc_arch" ;;
+    fedora) copy_distro_configs "config_fedora.fish" "bashrc_fedora" "zshrc_fedora" ;;
+    opensuse) copy_distro_configs "config_opensuse.fish" "bashrc_opensuse" "zshrc_opensuse" ;;
+esac
+
 sudo mkdir -p /usr/share/wallpapers /var/lib/AccountsService/icons
 sudo mkdir -p /etc/NetworkManager/conf.d
 
 # Copy dot files to their appropriate locations.
 copy_fastfetch_config
 if [[ "$TERMINAL" == kitty ]]; then
-    cp -r "$BASE_DIR/kitty" "$CONFIG_DIR/"
+    cp -R "$BASE_DIR/kitty" "$CONFIG_DIR/"
     sed -i -E "s|^[[:space:]]*shell[[:space:]].*|shell $DEFAULT_SHELL|" "$CONFIG_DIR/kitty/kitty.conf"
 fi
 
@@ -693,7 +694,8 @@ case "$DISTRO" in
         echo "Running Ubuntu specific commands"
         sudo apt update
         steam_package=steam
-        if apt-cache policy steam-installer | grep -q 'Candidate: [^()]'; then
+        if apt-cache policy steam-installer |
+            awk '$1 == "Candidate:" && $2 != "(none)" { found = 1 } END { exit !found }'; then
             steam_package=steam-installer
         fi
         packages=(fastfetch btop lsd qtpass trash-cli bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl unzip fontconfig "$steam_package")
@@ -705,7 +707,6 @@ case "$DISTRO" in
         install_protonup_qt
         install_selected_browsers
         setup_shared_tools
-        copy_distro_configs "config_ubuntu.fish" "bashrc_ubuntu" "zshrc_ubuntu"
         ;;
 
     arch)
@@ -718,7 +719,6 @@ case "$DISTRO" in
         install_protonup_qt
         install_selected_browsers
         setup_shared_tools
-        copy_distro_configs "config_arch.fish" "bashrc_arch" "zshrc_arch"
         fc-cache -fv
         ;;
 
@@ -739,7 +739,6 @@ case "$DISTRO" in
         install_protonup_qt
         install_selected_browsers
         setup_shared_tools
-        copy_distro_configs "config_fedora.fish" "bashrc_fedora" "zshrc_fedora"
         fc-cache -fv
         ;;
 
@@ -756,7 +755,6 @@ case "$DISTRO" in
         install_firacode_nerd_font
         install_selected_browsers
         setup_shared_tools
-        copy_distro_configs "config_opensuse.fish" "bashrc_opensuse" "zshrc_opensuse"
         fc-cache -fv
         ;;
 
