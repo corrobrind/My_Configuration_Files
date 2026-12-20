@@ -39,7 +39,7 @@ Each distribution-specific Fish configuration comes with the following:
 
 Navigation shortcuts include home, cd.., .. through ....., and bd to return to the previous directory; they use Zoxide's `cd` integration, as do the .3, .4, and .5 parent-directory shortcuts. Listing aliases ls, la, ll, and lt use lsd with grouped directories; cat calls bat, top calls btop, and df calls duf. File and editor helpers include cp, mv, rm, mkdir, vi, vim, and svi. The tree/treed and mktar, mkbz2, mkgz, untar, unbz2, and ungz aliases provide tree views and archive operations. Git aliases cover addall, addup, branch, checkout, commit, fetch, pull, push, tap, and newtag. Package management uses install, remove, cleanup, and upall (also available as update), which updates packages and Flatpak. Safe and useful commands include ping, ps, less, freshclam, grep, egrep, fgrep, cat, and df. Editors and terminal tools also include vis, em, emacs, jctl, ssn, sr, umatrix, nyan, and fortune. The Arch configuration also provides mirror, mirrors, mirrora, mirrord, and paccache for mirror and cache maintenance.
 
-Fish launches Fastfetch for interactive greetings and starts Starship and Zoxide when they are installed. If bat is present, it also sets bat as the manual-page pager. Zsh aliases
+Fish launches Fastfetch for interactive greetings and starts Starship and Zoxide when they are installed. If bat is present, it also sets bat as the manual-page pager.
 
 ## ZSH Configuration
 
