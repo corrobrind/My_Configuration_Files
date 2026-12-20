@@ -279,26 +279,19 @@ select_shells() {
 }
 
 select_terminal() {
-    local selection
+    checkbox_select "Choose a terminal to install and configure:" --single kitty alacritty skip
 
-    while true; do
-        read -r -p "Which terminal should be installed and configured (kitty/alacritty; press Enter to skip)? " selection
-        selection="${selection,,}"
-        case "$selection" in
-            "")
-                echo "Skipping terminal installation and configuration."
-                return
-                ;;
-            kitty|alacritty)
-                TERMINAL="$selection"
-                TERMINAL_PACKAGE="$selection"
-                return
-                ;;
-            *)
-                echo "Choose kitty or alacritty." >&2
-                ;;
-        esac
-    done
+    case "${CHECKBOX_SELECTION[0]:-}" in
+        kitty|alacritty)
+            TERMINAL="${CHECKBOX_SELECTION[0]}"
+            TERMINAL_PACKAGE="${CHECKBOX_SELECTION[0]}"
+            ;;
+        skip|"")
+            TERMINAL=""
+            TERMINAL_PACKAGE=""
+            echo "Skipping terminal installation and configuration."
+            ;;
+    esac
 }
 
 select_default_shell() {
