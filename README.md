@@ -23,7 +23,7 @@ chmod +x sysconfig.sh
 
 The installer first asks which distribution you use among ubuntu, arch, fedora, or opensuse, which terminal to set up (kitty or alacritty), and which extra shells you want (fish and/or zsh, given as a space- or comma-separated list, or all or none). Bash is installed regardless. You then pick which chosen shell the selected terminal should use by default, a choice that does not touch the system login shell. Fastfetch configuration and image assets get copied for either terminal. The Kitty image renderer switches on only with Kitty; Alacritty keeps Fastfetch's default logo. Kitty's configuration is copied as well, and its shell is set even when Alacritty is the pick. FiraCode Nerd Font goes in for Kitty. After that, the installer asks whether to copy the Bash configuration plus the configurations for the extra shells you selected. Once copied, Bash and Zsh share a persistent history; Bash gains programmable completion, while Zsh leans on its built-in completion with suggestion and highlighting packages where available. Fish relies on its own built-in history and completion. Starship TOML files carry a separate prompt for Bash and, when selected, for Fish. The installer also copies terminal and desktop configuration files and calls sudo for system-wide wallpaper, NetworkManager, font, and package work.
 
-Bash aliases
+## Bash aliases
 
 The distro-specific Bash configuration files share aliases and helper functions:
 
@@ -31,13 +31,15 @@ Navigation and listings: home, bd, .. through ..... , and cd.. give directory sh
 
 The Bash configuration also sets history and XDG environment defaults and initializes Zoxide and Starship when available. Check the selected bashrc_ file for its exact package commands.
 
-Fish aliases
+## Fish aliases
 
 Each distribution-specific Fish configuration comes with the following:
 
 Navigation differs by command: cd steps to the directory named by z, while the forms .. , ... , . 3, . 4, and . 5 move up to progressively higher parent directories. For listing and related tools, ls, la, ll, lt, and l call lsd to produce grouped-directory, hidden-file, long-format, and tree views, cat calls bat, top calls btop, and df calls duf. Git aliases cover addall, addup, branch, checkout, commit, fetch, pull, push, tap, and newtag. Package management uses install, remove, cleanup, and upall with Pacman on Arch, DNF on Fedora, Zypper on openSUSE, and APT on Ubuntu; Arch adds paccache and openSUSE adds distup. Safe and useful commands include cp, mv, rm, mkdir, ping, ps, less, freshclam, grep, egrep, fgrep, cat, and df. Editors and terminal tools include vim, vis, svi, em, emacs, top, jctl, ssn, sr, umatrix, nyan, and fortune. The Arch configuration also provides mirror, mirrors, mirrora, mirrord, and paccache for mirror and cache maintenance.
 
 Fish launches Fastfetch for interactive greetings and starts Starship and Zoxide when they are installed. If bat is present, it also sets bat as the manual-page pager. Zsh aliases
+
+## ZSH Configuration
 
 The distro-specific Zsh configuration files offer a shared set of aliases:
 
