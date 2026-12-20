@@ -50,6 +50,10 @@ checkbox_select() {
     local invalid
     local mark
     local i
+    local cursor=0
+    local key
+    local key_sequence
+    local status=""
     shift
     if [[ "${1:-}" == "--single" ]]; then
         single=true
@@ -64,94 +68,182 @@ checkbox_select() {
         checked[i]=false
     done
 
-    while true; do
+    if [[ -t 0 && -t 1 ]]; then
         printf '\n%s\n' "$title"
         for i in "${!options[@]}"; do
             mark=" "
-            if [[ "${checked[$i]}" == true ]]; then
-                mark=x
+            [[ "${checked[$i]}" == true ]] && mark=x
+            if ((i == cursor)); then
+                printf ' > [%s] %s\n' "$mark" "${options[$i]}"
+            else
+                printf '   [%s] %s\n' "$mark" "${options[$i]}"
             fi
-            printf '  %d. [%s] %s\n' "$((i + 1))" "$mark" "${options[$i]}"
         done
-
-        if [[ "$single" == true ]]; then
-            read -r -p "Choose one option by number or name; press Enter to finish: " selection
-        else
-            read -r -p "Toggle by number or name; use all/none, or press Enter to finish: " selection
+        printf 'Use Up/Down to move, Space to select, Enter to confirm'
+        if [[ "$single" != true ]]; then
+            printf ' (a: all, n: none)'
         fi
-        selection="${selection,,}"
-        if [[ -z "$selection" || "$selection" == "done" ]]; then
-            break
-        fi
+        [[ -n "$status" ]] && printf ' - %s' "$status"
+        printf '.\n'
 
-        if [[ "$single" == true ]]; then
-            if [[ "$selection" == all || "$selection" == none ]]; then
-                echo "Choose exactly one option." >&2
-                continue
-            fi
-        else
-            case "$selection" in
-                all)
-                    for i in "${!options[@]}"; do
-                        checked[i]=true
-                    done
-                    continue
-                    ;;
-                none)
+        while true; do
+            IFS= read -r -s -n 1 key
+            if [[ "$key" == $'\x1b' ]]; then
+                key_sequence=""
+                IFS= read -r -s -n 1 -t 0.1 key_sequence || true
+                if [[ "$key_sequence" == "[" ]]; then
+                    IFS= read -r -s -n 1 -t 0.1 key_sequence || true
+                    case "$key_sequence" in
+                        A) cursor=$(( (cursor - 1 + ${#options[@]}) % ${#options[@]} )); status="" ;;
+                        B) cursor=$(( (cursor + 1) % ${#options[@]} )); status="" ;;
+                    esac
+                fi
+            elif [[ "$key" == " " ]]; then
+                status=""
+                if [[ "$single" == true ]]; then
                     for i in "${!options[@]}"; do
                         checked[i]=false
                     done
-                    continue
-                    ;;
-            esac
-        fi
-
-        selection="${selection//,/ }"
-        requested=()
-        read -r -a requested <<< "$selection"
-        if [[ "$single" == true && "${#requested[@]}" -ne 1 ]]; then
-            echo "Choose exactly one option." >&2
-            continue
-        fi
-
-        toggle_indices=()
-        invalid=false
-
-        for token in "${requested[@]}"; do
-            matched=false
-            for i in "${!options[@]}"; do
-                if [[ "$token" == "$((i + 1))" || "$token" == "${options[$i]}" ]]; then
-                    toggle_indices+=("$i")
-                    matched=true
+                    checked[cursor]=true
+                elif [[ "${checked[$cursor]}" == true ]]; then
+                    checked[cursor]=false
+                else
+                    checked[cursor]=true
+                fi
+            elif [[ "$key" == $'\n' || -z "$key" ]]; then
+                if [[ "$single" != true ]]; then
                     break
                 fi
-            done
-
-            if [[ "$matched" != true ]]; then
-                echo "Unknown option: $token" >&2
-                invalid=true
-            fi
-        done
-
-        if [[ "$invalid" == true ]]; then
-            continue
-        fi
-
-        for index in "${toggle_indices[@]}"; do
-            if [[ "$single" == true ]]; then
+                matched=false
+                for i in "${!options[@]}"; do
+                    [[ "${checked[$i]}" == true ]] && matched=true
+                done
+                if [[ "$matched" == true ]]; then
+                    break
+                fi
+                status="Select one option with Space before confirming"
+            elif [[ "$single" != true && "${key,,}" == "a" ]]; then
+                status=""
+                for i in "${!options[@]}"; do
+                    checked[i]=true
+                done
+            elif [[ "$single" != true && "${key,,}" == "n" ]]; then
+                status=""
                 for i in "${!options[@]}"; do
                     checked[i]=false
                 done
-                checked[index]=true
             else
-                if [[ "${checked[$index]}" == true ]]; then
-                    checked[index]=false
-                else
-                    checked[index]=true
-                fi
+                continue
             fi
+
+            printf '\033[%dA' "$(( ${#options[@]} + 2 ))"
+            printf '\r\033[2K%s\n' "$title"
+            for i in "${!options[@]}"; do
+                mark=" "
+                [[ "${checked[$i]}" == true ]] && mark=x
+                if ((i == cursor)); then
+                    printf '\r\033[2K > [%s] %s\n' "$mark" "${options[$i]}"
+                else
+                    printf '\r\033[2K   [%s] %s\n' "$mark" "${options[$i]}"
+                fi
+            done
+            printf '\r\033[2KUse Up/Down to move, Space to select, Enter to confirm'
+            if [[ "$single" != true ]]; then
+                printf ' (a: all, n: none)'
+            fi
+            [[ -n "$status" ]] && printf ' - %s' "$status"
+            printf '.\n'
         done
-    done
+    else
+        while true; do
+            printf '\n%s\n' "$title"
+            for i in "${!options[@]}"; do
+                mark=" "
+                if [[ "${checked[$i]}" == true ]]; then
+                    mark=x
+                fi
+                printf '  %d. [%s] %s\n' "$((i + 1))" "$mark" "${options[$i]}"
+            done
+
+            if [[ "$single" == true ]]; then
+                read -r -p "Choose one option by number or name; press Enter to finish: " selection
+            else
+                read -r -p "Toggle by number or name; use all/none, or press Enter to finish: " selection
+            fi
+            selection="${selection,,}"
+            if [[ -z "$selection" || "$selection" == "done" ]]; then
+                break
+            fi
+
+            if [[ "$single" == true ]]; then
+                if [[ "$selection" == all || "$selection" == none ]]; then
+                    echo "Choose exactly one option." >&2
+                    continue
+                fi
+            else
+                case "$selection" in
+                    all)
+                        for i in "${!options[@]}"; do
+                            checked[i]=true
+                        done
+                        continue
+                        ;;
+                    none)
+                        for i in "${!options[@]}"; do
+                            checked[i]=false
+                        done
+                        continue
+                        ;;
+                esac
+            fi
+
+            selection="${selection//,/ }"
+            requested=()
+            read -r -a requested <<< "$selection"
+            if [[ "$single" == true && "${#requested[@]}" -ne 1 ]]; then
+                echo "Choose exactly one option." >&2
+                continue
+            fi
+
+            toggle_indices=()
+            invalid=false
+
+            for token in "${requested[@]}"; do
+                matched=false
+                for i in "${!options[@]}"; do
+                    if [[ "$token" == "$((i + 1))" || "$token" == "${options[$i]}" ]]; then
+                        toggle_indices+=("$i")
+                        matched=true
+                        break
+                    fi
+                done
+
+                if [[ "$matched" != true ]]; then
+                    echo "Unknown option: $token" >&2
+                    invalid=true
+                fi
+            done
+
+            if [[ "$invalid" == true ]]; then
+                continue
+            fi
+
+            for index in "${toggle_indices[@]}"; do
+                if [[ "$single" == true ]]; then
+                    for i in "${!options[@]}"; do
+                        checked[i]=false
+                    done
+                    checked[index]=true
+                else
+                    if [[ "${checked[$index]}" == true ]]; then
+                        checked[index]=false
+                    else
+                        checked[index]=true
+                    fi
+                fi
+            done
+        done
+    fi
 
     CHECKBOX_SELECTION=()
     for i in "${!options[@]}"; do
