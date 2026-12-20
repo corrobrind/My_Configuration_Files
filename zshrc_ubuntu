@@ -12,7 +12,7 @@ bindkey -e
 
 #Zoxide
 if command -v zoxide >/dev/null 2>&1; then
-  eval "$(zoxide init zsh)"
+  eval "$(zoxide init --cmd=cd zsh)"
 fi
 # Starship
 if command -v starship >/dev/null 2>&1; then
@@ -45,6 +45,13 @@ alias fpu="flatpak update"
 alias install="sudo apt install"
 alias remove="sudo apt remove"
 alias matrix="unimatrix -afs 95"
+alias home='cd ~'
+alias cd..='cd ..'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias ....='cd ../../..'
+alias .....='cd ../../../..'
+alias bd='cd -'
 alias cdh="cd ~"
 alias cdr="cd /"
 alias x="exit"

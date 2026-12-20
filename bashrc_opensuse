@@ -33,7 +33,7 @@ elif [ -f /etc/bash_completion ]; then
 	. /etc/bash_completion
 fi
 if command -v zoxide >/dev/null 2>&1; then
-    eval "$(zoxide init bash)"
+    eval "$(zoxide init --cmd=cd bash)"
 fi
 
 # Disable the bell
@@ -149,7 +149,7 @@ alias ....='cd ../../..'
 alias .....='cd ../../../..'
 
 # cd into the old directory
-alias bd='cd "$OLDPWD"'
+alias bd='cd -'
 
 # Remove a directory and all files
 alias rmd='/bin/rm  --recursive --force --verbose '
@@ -628,7 +628,7 @@ fi
 export PATH=$PATH:"$HOME/.local/bin:$HOME/.cargo/bin:/var/lib/flatpak/exports/bin:/.local/share/flatpak/exports/bin"
 
 if command -v zoxide >/dev/null 2>&1; then
-    eval "$(zoxide init bash)"
+    eval "$(zoxide init --cmd=cd bash)"
 fi
 if [[ $- == *i* ]] && command -v starship >/dev/null 2>&1; then
     eval "$(starship init bash)"

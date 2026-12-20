@@ -20,12 +20,16 @@ alias multitail='multitail --no-repeat -c'
 alias freshclam='sudo freshclam'
 
 # navigation
-alias cd='z'
+alias home='cd ~'
+alias cd..='cd ..'
 alias ..='cd ..'
 alias ...='cd ../..'
+alias ....='cd ../../..'
+alias .....='cd ../../../..'
 alias .3='cd ../../..'
 alias .4='cd ../../../..'
 alias .5='cd ../../../../..'
+alias bd='cd -'
 alias x='exit'
 alias c='clear'
 
@@ -103,5 +107,5 @@ if command -q starship
     starship init fish | source
 end
 if command -q zoxide
-    zoxide init fish | source
+    zoxide init --cmd=cd fish | source
 end
