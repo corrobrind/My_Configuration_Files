@@ -8,7 +8,6 @@ FISH_CONFIG_DIR="$CONFIG_DIR/fish"
 LOCAL_BIN_DIR="$HOME/.local/bin"
 INSTALL_BASH=true
 INSTALL_FISH=false
-INSTALL_XONSH=false
 INSTALL_ZSH=false
 SELECTED_SHELLS=()
 SHELL_PACKAGES=()
@@ -39,12 +38,6 @@ install_firacode_nerd_font() {
         unzip -o FiraCode.zip
         fc-cache -fv
     )
-}
-
-install_xonsh_xontribs() {
-    if [[ "$INSTALL_XONSH" == true ]]; then
-        xonsh --no-rc -c 'xpip install xontrib-prompt-starship'
-    fi
 }
 
 checkbox_select() {
@@ -171,9 +164,8 @@ checkbox_select() {
 select_shells() {
     local shell
 
-    checkbox_select "Select any additional shells:" fish xonsh zsh
+    checkbox_select "Select any additional shells:" fish zsh
     INSTALL_FISH=false
-    INSTALL_XONSH=false
     INSTALL_ZSH=false
     SELECTED_SHELLS=(bash)
     SHELL_PACKAGES=(bash)
@@ -184,11 +176,6 @@ select_shells() {
                 INSTALL_FISH=true
                 SELECTED_SHELLS+=(fish)
                 SHELL_PACKAGES+=(fish)
-                ;;
-            xonsh)
-                INSTALL_XONSH=true
-                SELECTED_SHELLS+=(xonsh)
-                SHELL_PACKAGES+=(xonsh)
                 ;;
             zsh)
                 INSTALL_ZSH=true
@@ -568,8 +555,7 @@ install_protonup_qt() {
 copy_distro_configs() {
     local fish_config="$1"
     local bash_config="$2"
-    local xonsh_config="$3"
-    local zsh_config="$4"
+    local zsh_config="$3"
 
     if [[ "$COPY_SHELL_CONFIGS" != true ]]; then
         echo "Skipping shell configuration files."
@@ -581,9 +567,6 @@ copy_distro_configs() {
     fi
     if [[ "$INSTALL_BASH" == true ]]; then
         cp "$BASE_DIR/$bash_config" "$HOME/.bashrc"
-    fi
-    if [[ "$INSTALL_XONSH" == true ]]; then
-        cp "$BASE_DIR/$xonsh_config" "$HOME/.xonshrc"
     fi
     if [[ "$INSTALL_ZSH" == true ]]; then
         cp "$BASE_DIR/$zsh_config" "$HOME/.zshrc"
@@ -598,14 +581,6 @@ if [[ $- == *i* ]] && command -v fastfetch >/dev/null 2>&1; then
 fi
 EOF
             ;;
-        xonsh)
-            cat >> "$HOME/.xonshrc" <<'EOF'
-
-import shutil
-if shutil.which('fastfetch'):
-    fastfetch
-EOF
-            ;;
         zsh)
             cat >> "$HOME/.zshrc" <<'EOF'
 
@@ -616,7 +591,7 @@ EOF
             ;;
     esac
 
-    if [[ "$INSTALL_FISH" == true && ( "$DEFAULT_SHELL" == fish || "$TERMINAL" == kitty ) ]]; then
+    if [[ "$INSTALL_FISH" == true && "$DEFAULT_SHELL" == fish ]]; then
         cat >> "$FISH_CONFIG_DIR/config.fish" <<'EOF'
 
 if status is-interactive
@@ -730,7 +705,7 @@ case "$DISTRO" in
         install_protonup_qt
         install_selected_browsers
         setup_shared_tools
-        copy_distro_configs "config_ubuntu.fish" "bashrc_ubuntu" "xonshrc_ubuntu" "zshrc_ubuntu"
+        copy_distro_configs "config_ubuntu.fish" "bashrc_ubuntu" "zshrc_ubuntu"
         ;;
 
     arch)
@@ -743,7 +718,7 @@ case "$DISTRO" in
         install_protonup_qt
         install_selected_browsers
         setup_shared_tools
-        copy_distro_configs "config_arch.fish" "bashrc_arch" "xonshrc_arch" "zshrc_arch"
+        copy_distro_configs "config_arch.fish" "bashrc_arch" "zshrc_arch"
         fc-cache -fv
         ;;
 
@@ -764,7 +739,7 @@ case "$DISTRO" in
         install_protonup_qt
         install_selected_browsers
         setup_shared_tools
-        copy_distro_configs "config_fedora.fish" "bashrc_fedora" "xonshrc_fedora" "zshrc_fedora"
+        copy_distro_configs "config_fedora.fish" "bashrc_fedora" "zshrc_fedora"
         fc-cache -fv
         ;;
 
@@ -781,7 +756,7 @@ case "$DISTRO" in
         install_firacode_nerd_font
         install_selected_browsers
         setup_shared_tools
-        copy_distro_configs "config_opensuse.fish" "bashrc_opensuse" "xonshrc_opensuse" "zshrc_opensuse"
+        copy_distro_configs "config_opensuse.fish" "bashrc_opensuse" "zshrc_opensuse"
         fc-cache -fv
         ;;
 
@@ -792,6 +767,5 @@ case "$DISTRO" in
 
 esac
 
-install_xonsh_xontribs
 configure_alacritty
 

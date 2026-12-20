@@ -1,6 +1,6 @@
 # My Configuration Files
 
-Personal configuration files for Bash, Fish, Zsh, Xonsh, Kitty, Starship,
+Personal configuration files for Bash, Fish, Zsh, Kitty, Starship,
 Fastfetch, tmux, and desktop settings. The repository also includes wallpapers,
 account avatars, and Linux distribution-specific package configurations.
 
@@ -25,7 +25,7 @@ chmod +x install.sh
 
 The installer asks which distro of `ubuntu`, `arch`, `fedora`, or `opensuse`,
 which terminal to install (`kitty` or `alacritty`), and which additional shells
-to install (`fish`, `xonsh`, and/or `zsh`, as a space- or comma-separated list,
+to install (`fish` and/or `zsh`, as a space- or comma-separated list,
 or `all`/`none`). Bash is always installed. Choose which selected shell the
 chosen terminal should use by default; this does not change the system login
 shell. Fastfetch configuration and image assets are copied for either terminal.
@@ -36,9 +36,8 @@ Font for Kitty. It then asks whether to copy the Bash configuration and
 configurations for the selected additional shells. When copied, Bash and Zsh
 get persistent, shared history; Bash gets
 programmable completion, and Zsh uses its built-in completion with
-suggestion/highlighting packages where available. Fish and Xonsh use their
-built-in history and completion. Xonsh configuration is available for all four
-distros. Starship TOML files have a separate prompt for Bash and, when selected,
+suggestion/highlighting packages where available. Fish uses its built-in history
+and completion. Starship TOML files have a separate prompt for Bash and, when selected,
 Fish. The installer also copies terminal and desktop configuration files and
 uses `sudo` for system-wide wallpaper, NetworkManager, font, and package
 operations.
@@ -121,21 +120,3 @@ Zsh configurations also initialize Zoxide and Starship when available, run
 Fastfetch at startup, enable Emacs-style key bindings, and load available
 autosuggestions, syntax highlighting, and autocomplete plugins.
 
-## Xonsh aliases
-
-The distro-specific Xonsh configurations share these aliases:
-
-- **Listing and terminal tools:** `ls` (`lsd`), `lls` (`lsd -lh`), `lsa`
-  (`lsd -alh`), `lst` (`lsd --tree`), `cat` (`bat`), and `top` (`btop`).
-- **Editors and utilities:** `svi` runs Neovim with sudo,
-  `fortune` uses `fortune-cm.fortune`, `matrix` runs `unimatrix -afs 95`,
-  `cdh` changes to the home directory, `cdr` changes to `/`, `x` exits the
-  shell, `c` clears it, and `fpu` updates Flatpak.
-- **Package management:** All distro-specific Xonsh configurations use
-  `install`, `remove`, and `upall` for the distro's package manager: Pacman on
-  Arch, DNF on Fedora, Zypper on openSUSE, and APT on Ubuntu. `upall` also
-  updates Flatpak where configured.
-
-The Xonsh configurations use the `fruity` color style, load the `coreutils` and
-`prompt_starship` Xontribs, and initialize Zoxide when available. Fastfetch
-runs at startup when installed.
