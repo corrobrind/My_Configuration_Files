@@ -15,6 +15,56 @@ DEFAULT_SHELL=""
 COPY_SHELL_CONFIGS=false
 TERMINAL=""
 TERMINAL_PACKAGE=""
+OPENSUSE_VARIANT=""
+
+detect_opensuse_variant() {
+    local key value os_id="" pretty_name=""
+
+    if [[ ! -r /etc/os-release ]]; then
+        printf 'Error: cannot determine openSUSE variant; /etc/os-release is unavailable.\n' >&2
+        return 1
+    fi
+
+    while IFS='=' read -r key value; do
+        case "$key" in
+            ID)
+                os_id="${value#\"}"
+                os_id="${os_id%\"}"
+                ;;
+            PRETTY_NAME)
+                pretty_name="${value#\"}"
+                pretty_name="${pretty_name%\"}"
+                ;;
+        esac
+    done < /etc/os-release
+
+    case "$os_id" in
+        opensuse-tumbleweed)
+            printf 'Tumbleweed\n'
+            ;;
+        opensuse-leap)
+            printf 'Leap\n'
+            ;;
+        opensuse)
+            case "${pretty_name,,}" in
+                *tumbleweed*)
+                    printf 'Tumbleweed\n'
+                    ;;
+                *leap*)
+                    printf 'Leap\n'
+                    ;;
+                *)
+                    printf 'Error: cannot determine whether this openSUSE installation is Leap or Tumbleweed.\n' >&2
+                    return 1
+                    ;;
+            esac
+            ;;
+        *)
+            printf 'Error: unsupported openSUSE variant (ID=%s).\n' "${os_id:-unknown}" >&2
+            return 1
+            ;;
+    esac
+}
 
 setup_shared_tools() {
     mkdir -p "$LOCAL_BIN_DIR"
@@ -634,6 +684,8 @@ copy_distro_configs() {
     local fish_config="$1"
     local bash_config="$2"
     local zsh_config="$3"
+    local config_file
+    local -a copied_configs=()
 
     if [[ "$COPY_SHELL_CONFIGS" != true ]]; then
         echo "Skipping shell configuration files."
@@ -642,12 +694,24 @@ copy_distro_configs() {
 
     if [[ "$INSTALL_FISH" == true ]]; then
         cp "$BASE_DIR/$fish_config" "$FISH_CONFIG_DIR/config.fish"
+        copied_configs+=("$FISH_CONFIG_DIR/config.fish")
     fi
     if [[ "$INSTALL_BASH" == true ]]; then
         cp "$BASE_DIR/$bash_config" "$HOME/.bashrc"
+        copied_configs+=("$HOME/.bashrc")
     fi
     if [[ "$INSTALL_ZSH" == true ]]; then
         cp "$BASE_DIR/$zsh_config" "$HOME/.zshrc"
+        copied_configs+=("$HOME/.zshrc")
+    fi
+
+    if [[ "$DISTRO" == opensuse && "$OPENSUSE_VARIANT" == Leap ]]; then
+        for config_file in "${copied_configs[@]}"; do
+            sed -i \
+                -e 's/zypper dup/zypper up/g' \
+                -e 's/zypper dist-upgrade/zypper up/g' \
+                "$config_file"
+        done
     fi
 
     case "$DEFAULT_SHELL" in
@@ -755,6 +819,13 @@ case "$DISTRO" in
         exit 1
         ;;
 esac
+
+if [[ "$DISTRO" == opensuse ]]; then
+    if ! OPENSUSE_VARIANT="$(detect_opensuse_variant)"; then
+        exit 1
+    fi
+    echo "Detected openSUSE $OPENSUSE_VARIANT."
+fi
 
 select_shells
 select_terminal
