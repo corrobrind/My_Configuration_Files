@@ -492,7 +492,7 @@ add_shell_config_packages() {
     packages+=(bash-completion)
     if [[ "$INSTALL_ZSH" == true ]]; then
         case "$DISTRO" in
-            ubuntu|arch|fedora)
+            ubuntu|arch|fedora|opensuse)
                 packages+=(zsh-autosuggestions zsh-syntax-highlighting)
                 ;;
         esac
@@ -662,7 +662,7 @@ EOF
         zsh)
             cat >> "$HOME/.zshrc" <<'EOF'
 
-if command -v fastfetch >/dev/null 2>&1; then
+        if [[ -o interactive ]] && command -v fastfetch >/dev/null 2>&1; then
   fastfetch
 fi
 EOF
