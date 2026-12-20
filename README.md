@@ -19,8 +19,8 @@ Clone the repository and run the installer from the repository directory:
 ```bash
 git clone https://github.com/corrobrind/My_Configuration_Files.git
 cd My_Configuration_Files
-chmod +x install.sh
-./install.sh
+chmod +x sysconfig.sh
+./sysconfig.sh
 ```
 
 The installer asks which distro of `ubuntu`, `arch`, `fedora`, or `opensuse`,
