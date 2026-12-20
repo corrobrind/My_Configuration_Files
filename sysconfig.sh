@@ -683,6 +683,18 @@ EOF
     fi
 }
 
+install_user_scripts() {
+    local scripts_dir="$HOME/Scripts"
+
+    mkdir -p "$scripts_dir"
+    sed "s/^DEFAULT_DISTRO=\"\"$/DEFAULT_DISTRO=\"$DISTRO\"/" \
+        "$BASE_DIR/maintenance.sh" > "$scripts_dir/maintenance.sh"
+    chmod 0755 "$scripts_dir/maintenance.sh"
+    cp "$BASE_DIR/organizedlfolder.sh" "$scripts_dir/organizedlfolder.sh"
+    chmod 0755 "$scripts_dir/organizedlfolder.sh"
+    echo "Installed maintenance and folder-organization scripts to $scripts_dir"
+}
+
 copy_starship_configs() {
     local selected_configs=""
 
@@ -761,6 +773,8 @@ case "$DISTRO" in
     fedora) copy_distro_configs "config_fedora.fish" "bashrc_fedora" "zshrc_fedora" ;;
     opensuse) copy_distro_configs "config_opensuse.fish" "bashrc_opensuse" "zshrc_opensuse" ;;
 esac
+
+install_user_scripts
 
 sudo mkdir -p /usr/share/wallpapers /var/lib/AccountsService/icons
 sudo mkdir -p /etc/NetworkManager/conf.d
