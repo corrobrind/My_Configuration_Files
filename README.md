@@ -21,6 +21,21 @@ chmod +x sysconfig.sh
 ./sysconfig.sh
 ```
 
+To run it without a Git clone, download and extract the complete repository archive locally before starting the installer. `sysconfig.sh` relies on neighboring configuration files and assets, so piping only the script from GitHub into Bash is not sufficient. This downloads the published `main` branch; unpushed changes are not included.
+
+```bash
+(
+    set -euo pipefail
+    tmpdir="$(mktemp -d)"
+    curl --fail --location --retry 3 \
+        https://github.com/corrobrind/My_Configuration_Files/archive/refs/heads/main.tar.gz |
+        tar -xz --strip-components=1 -C "$tmpdir"
+    cd "$tmpdir"
+    bash ./sysconfig.sh
+    printf 'Extracted source files remain in %s\n' "$tmpdir"
+)
+```
+
 The installer first asks which distribution you use among ubuntu, arch, fedora, opensuse, or void, which terminal to set up (kitty or alacritty), and which extra shells you want (fish and/or zsh, given as a space- or comma-separated list, or all or none). Bash is installed regardless. On openSUSE, it detects Leap or Tumbleweed from `/etc/os-release` and adjusts the package-update aliases in the copied shell configuration files accordingly. Void Linux uses XBPS, installs the FiraCode Nerd Font and Noto CJK fonts, and enables nonfree and multilib repositories for Steam on x86_64 glibc systems. You then pick which chosen shell the selected terminal should use by default, a choice that does not touch the system login shell. Fastfetch configuration and image assets get copied for either terminal. The Kitty image renderer switches on only with Kitty; Alacritty keeps Fastfetch's default logo. Kitty's configuration is copied only when Kitty is selected; Alacritty's existing TOML/YAML config is updated when Alacritty is selected. Before replacing existing configuration files, the installer saves timestamped `.backup-<timestamp>` copies beside them. FiraCode Nerd Font is installed as part of distro setup. After that, the installer asks whether to copy the Bash configuration plus the configurations for the extra shells you selected, whether to install the wallpapers and account avatar, and whether to disable Wi-Fi power saving. Wallpapers and the account avatar are installed system-wide only if requested. If NetworkManager manages a Wi-Fi device, the installer uses its configuration; otherwise, on Arch and Void with a Wi-Fi interface, it installs an `iw`-based service under systemd or runit that reapplies the setting periodically. Disabling power saving may help with adapter/driver-related drops, instability, or poor latency/throughput, but increases power use and can reduce battery life. Once shell configs are copied, Bash and Zsh share a persistent history; Bash gains programmable completion, while Zsh leans on its built-in completion with suggestion and highlighting packages where available. Fish relies on its own built-in history and completion. Starship TOML files carry separate prompts for the selected shells. The installer also copies terminal configuration and calls sudo for system-wide configuration, font, and package work.
 
 ## Scripts
