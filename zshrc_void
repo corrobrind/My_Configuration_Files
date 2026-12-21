@@ -1,0 +1,105 @@
+# shellcheck shell=bash
+
+# Lines configured by zsh-newuser-install
+HISTFILE=~/.histfile
+HISTSIZE=1000
+# shellcheck disable=SC2034
+SAVEHIST=1000
+setopt appendhistory sharehistory hist_ignore_dups
+unsetopt beep
+bindkey -e
+# End of lines configured by zsh-newuser-install
+
+#Zoxide
+if command -v zoxide >/dev/null 2>&1; then
+  eval "$(zoxide init --cmd=cd zsh)"
+fi
+# Starship
+if command -v starship >/dev/null 2>&1; then
+  export STARSHIP_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/starship_zsh.toml"
+  eval "$(starship init zsh)"
+fi
+# The following lines were added by compinstall
+zstyle :compinstall filename "${ZDOTDIR:-$HOME}/.zshrc"
+
+autoload -Uz compinit
+zcompdump="${ZDOTDIR:-$HOME}/.zcompdump"
+if [[ -f "$zcompdump" ]] && (( $(date +%s) - $(stat -c %Y "$zcompdump") < 86400)); then
+  compinit -C
+else
+  compinit
+fi
+# End of lines added by compinstall
+
+#Aliases
+alias ls='lsd -lh --group-directories-first'
+alias la='lsd -a --group-directories-first'
+alias ll='lsd -ls --group-directories-first'
+alias lt='lsd --tree --group-directories-first'
+alias lls='lsd -ls --group-directories-first'
+alias lsa='lsd -a --group-directories-first'
+alias lst='lsd --tree --group-directories-first'
+alias cat="bat"
+alias top="btop"
+alias cp='cp -i'
+alias mv='mv -i'
+alias rm='trash -v'
+alias mkdir='mkdir -p'
+alias ps='ps auxf'
+alias ping='ping -c 10'
+alias less='less -R'
+alias multitail='multitail --no-repeat -c'
+alias freshclam='sudo freshclam'
+alias grep='grep --color=auto'
+alias egrep='egrep --color=auto'
+alias fgrep='fgrep --color=auto'
+alias vi='nvim'
+alias vim='nvim'
+alias svi="sudo nvim"
+alias fortune="fortune-cm.fortune"
+alias upall="sudo xbps-install -Su && flatpak update"
+alias update='upall'
+alias fpu="flatpak update"
+alias install="sudo xbps-install -S"
+alias remove="sudo xbps-remove -R"
+alias matrix="unimatrix -afs 95"
+alias home='cd ~'
+alias cd..='cd ..'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias ....='cd ../../..'
+alias .....='cd ../../../..'
+alias bd='cd -'
+alias cdh="cd ~"
+alias cdr="cd /"
+alias x="exit"
+alias cls="clear"
+alias tree='tree -CAhF --dirsfirst'
+alias treed='tree -CAFd'
+alias mktar='tar -cvf'
+alias mkbz2='tar -cvjf'
+alias mkgz='tar -cvzf'
+alias untar='tar -xvf'
+alias unbz2='tar -xvjf'
+alias ungz='tar -xvzf'
+#End
+for zsh_plugin in \
+  /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  "$HOME/zsh-autocomplete/zsh-autocomplete.plugin.zsh"; do
+  if [[ -r "$zsh_plugin" ]]; then
+    # shellcheck disable=SC1090
+    source "$zsh_plugin"
+  fi
+done
+
+for zsh_plugin in \
+  /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+  /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do
+  if [[ -r "$zsh_plugin" ]]; then
+    # shellcheck disable=SC1090
+    source "$zsh_plugin"
+  fi
+done
+
+

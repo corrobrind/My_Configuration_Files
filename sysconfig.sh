@@ -542,7 +542,7 @@ add_shell_config_packages() {
     packages+=(bash-completion)
     if [[ "$INSTALL_ZSH" == true ]]; then
         case "$DISTRO" in
-            ubuntu|arch|fedora|opensuse)
+            ubuntu|arch|fedora|opensuse|void)
                 packages+=(zsh-autosuggestions zsh-syntax-highlighting)
                 ;;
         esac
@@ -566,6 +566,7 @@ browser_package_name() {
         brave:arch) printf '%s\n' brave ;;
         brave:*) printf '%s\n' brave-browser ;;
         chrome:arch) printf '%s\n' google-chrome ;;
+        chrome:void) printf '%s\n' google-chrome ;;
         chrome:*) printf '%s\n' google-chrome-stable ;;
         chromium:ubuntu) printf '%s\n' chromium-browser ;;
         chromium:*) printf '%s\n' chromium ;;
@@ -610,6 +611,9 @@ browser_package_available() {
                     END { exit !found }
                 '
             ;;
+        void)
+            xbps-query -R -p pkgver "$package" >/dev/null 2>&1
+            ;;
     esac
 }
 
@@ -622,6 +626,7 @@ install_flatpak_apps() {
             arch) sudo pacman -S --needed --noconfirm flatpak ;;
             fedora) sudo dnf install -y flatpak ;;
             opensuse) sudo zypper --non-interactive install flatpak ;;
+            void) sudo xbps-install -Sy flatpak ;;
         esac
     fi
 
@@ -657,6 +662,7 @@ install_selected_browsers() {
             arch) sudo pacman -S --needed --noconfirm "${repo_packages[@]}" ;;
             fedora) sudo dnf install -y "${repo_packages[@]}" ;;
             opensuse) sudo zypper --non-interactive install "${repo_packages[@]}" ;;
+            void) sudo xbps-install -Sy "${repo_packages[@]}" ;;
         esac
     fi
 
@@ -674,6 +680,7 @@ install_protonup_qt() {
             arch) sudo pacman -S --needed --noconfirm "$package" ;;
             fedora) sudo dnf install -y "$package" ;;
             opensuse) sudo zypper --non-interactive install "$package" ;;
+            void) sudo xbps-install -Sy "$package" ;;
         esac
     else
         install_flatpak_apps net.davidotek.pupgui2
@@ -811,11 +818,11 @@ copy_starship_configs() {
 }
 
 #prompts user to declare which linux distro is being used
-read -r -p "Enter your Linux distro (ubuntu/arch/fedora/opensuse): " DISTRO
+read -r -p "Enter your Linux distro (ubuntu/arch/fedora/opensuse/void): " DISTRO
 DISTRO="${DISTRO,,}"
 
 case "$DISTRO" in
-    ubuntu|arch|fedora|opensuse) ;;
+    ubuntu|arch|fedora|opensuse|void) ;;
     *)
         echo "Unknown distribution: $DISTRO" >&2
         exit 1
@@ -845,6 +852,7 @@ case "$DISTRO" in
     arch) copy_distro_configs "config_arch.fish" "bashrc_arch" "zshrc_arch" ;;
     fedora) copy_distro_configs "config_fedora.fish" "bashrc_fedora" "zshrc_fedora" ;;
     opensuse) copy_distro_configs "config_opensuse.fish" "bashrc_opensuse" "zshrc_opensuse" ;;
+    void) copy_distro_configs "config_void.fish" "bashrc_void" "zshrc_void" ;;
 esac
 
 install_user_scripts
@@ -937,6 +945,28 @@ case "$DISTRO" in
         install_selected_browsers
         setup_shared_tools
         fc-cache -fv
+        ;;
+
+    void)
+        echo "Running Void Linux specific commands"
+        sudo xbps-install -Syu -y
+        steam_packages=()
+        if [[ "$(uname -m)" == x86_64 ]] && xbps-query -p pkgver glibc >/dev/null 2>&1; then
+            sudo xbps-install -Sy void-repo-nonfree void-repo-multilib void-repo-multilib-nonfree
+            sudo xbps-install -S
+            steam_packages=(steam libgcc-32bit libstdc++-32bit libdrm-32bit libglvnd-32bit mesa-dri-32bit)
+        else
+            echo "Skipping Steam; it requires x86_64 with glibc on Void Linux."
+        fi
+        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl unzip fontconfig font-firacode noto-fonts-cjk "${steam_packages[@]}")
+        add_terminal_package
+        packages+=("${SHELL_PACKAGES[@]}")
+        add_shell_config_packages
+        sudo xbps-install -Sy "${packages[@]}"
+        install_firacode_nerd_font
+        install_protonup_qt
+        install_selected_browsers
+        setup_shared_tools
         ;;
 
     *)

@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
     cat <<EOF
-Usage: ${0##*/} [OPTIONS] [<ubuntu|arch|fedora|opensuse>]
+Usage: ${0##*/} [OPTIONS] [<ubuntu|arch|fedora|opensuse|void>]
 Options:
   --yes                 Automatically confirm package-manager prompts
   --clean-cache         Clean package caches after upgrading
@@ -121,7 +121,7 @@ if [[ ! "$JOURNAL_DAYS" =~ ^(0|[1-9][0-9]*)$ ]]; then
 fi
 
 case "$DISTRO" in
-    ubuntu|arch|fedora|opensuse)
+    ubuntu|arch|fedora|opensuse|void)
         ;;
     "")
         usage >&2
@@ -157,12 +157,14 @@ apt_confirmation=()
 pacman_confirmation=()
 dnf_confirmation=()
 zypper_confirmation=()
+xbps_confirmation=()
 flatpak_confirmation=()
 if [[ "$ASSUME_YES" == true ]]; then
     apt_confirmation=(-y)
     pacman_confirmation=(--noconfirm)
     dnf_confirmation=(-y)
     zypper_confirmation=(--non-interactive)
+    xbps_confirmation=(-y)
     flatpak_confirmation=(-y)
 fi
 
@@ -212,12 +214,23 @@ case "$DISTRO" in
             sudo zypper "${zypper_confirmation[@]}" clean --all
         fi
         ;;
+    void)
+        sudo xbps-install -Syu "${xbps_confirmation[@]}"
+        if command -v flatpak >/dev/null 2>&1; then
+            flatpak update "${flatpak_confirmation[@]}"
+        fi
+        if [[ "$CLEAN_CACHE" == true ]]; then
+            sudo xbps-remove -O
+        fi
+        ;;
 esac
 
 if [[ "$JOURNAL_DAYS" == 0 ]]; then
     echo "Skipping journal vacuuming."
-else
+elif command -v journalctl >/dev/null 2>&1; then
     sudo journalctl --vacuum-time="${JOURNAL_DAYS}d"
+else
+    echo "Skipping journal vacuuming; journalctl is unavailable."
 fi
 
 trim_timer_active=false
