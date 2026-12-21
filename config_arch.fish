@@ -1,6 +1,3 @@
-if command -q bat
-    set -x MANPAGER "sh -c 'col -bx | bat -l man -p'"
-end
 export MANROFFOPT="-c"
 set -x STARSHIP_CONFIG ~/.config/starship_fish.toml
 ### Aliases ###
@@ -44,9 +41,22 @@ alias emacs="emacsclient -c -a 'emacs'"
 # pacman and paru
 alias install='sudo pacman -S'
 alias remove='sudo pacman -Rs'
-alias upall="sudo pacman -Syu && flatpak update"
+function upall
+    sudo pacman -Syu
+    or return
+    if command -q flatpak
+        flatpak update
+    end
+end
 alias update='upall'
-alias cleanup='sudo pacman -Rns $(pacman -Qdtq)' # remove orphaned packages
+function cleanup
+    set -l orphaned_packages (pacman -Qdtq)
+    if test (count $orphaned_packages) -eq 0
+        echo "No orphaned packages found."
+        return 0
+    end
+    sudo pacman -Rns $orphaned_packages
+end
 alias paccache='sudo paccache -r'
 
 # get fastest mirrrors
@@ -77,14 +87,19 @@ alias fgrep='fgrep --color=auto'
 
 # adding flags
 alias cp="cp -i" # confirm before overwriting somethin
-alias df='df -h' # human-readable sizes
 alias free='free -m' #show sizes in MB
 
 # change top to btop
 alias top='btop'
 
 # change cat to bat
-alias cat="bat"
+if command -q bat
+    set -x MANPAGER "sh -c 'col -bx | bat -l man -p'"
+    alias cat='bat'
+else if command -q batcat
+    set -x MANPAGER "sh -c 'col -bx | batcat -l man -p'"
+    alias cat='batcat'
+end
 
 # change df to duf
 alias df='duf'
@@ -111,7 +126,6 @@ alias jctl="journalctl -p 3 -xb"
 # fun applications
 alias umatrix="unimatrix --speed 90"
 alias nyan="nyancat -ns"
-alias fortune="fortune -o | cowsay | lolcat"
 
 if command -q starship
     starship init fish | source

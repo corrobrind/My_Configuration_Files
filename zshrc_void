@@ -39,7 +39,11 @@ alias lt='lsd --tree --group-directories-first'
 alias lls='lsd -ls --group-directories-first'
 alias lsa='lsd -a --group-directories-first'
 alias lst='lsd --tree --group-directories-first'
-alias cat="bat"
+if (( $+commands[bat] )); then
+  alias cat='bat'
+elif (( $+commands[batcat] )); then
+  alias cat='batcat'
+fi
 alias top="btop"
 alias cp='cp -i'
 alias mv='mv -i'
@@ -56,8 +60,12 @@ alias fgrep='fgrep --color=auto'
 alias vi='nvim'
 alias vim='nvim'
 alias svi="sudo nvim"
-alias fortune="fortune-cm.fortune"
-alias upall="sudo xbps-install -Su && flatpak update"
+upall() {
+  sudo xbps-install -Su || return
+  if command -v flatpak >/dev/null 2>&1; then
+    flatpak update
+  fi
+}
 alias update='upall'
 alias fpu="flatpak update"
 alias install="sudo xbps-install -S"

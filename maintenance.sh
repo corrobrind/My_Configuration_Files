@@ -9,6 +9,7 @@ Options:
   --clean-cache         Clean package caches after upgrading
   --journal-days DAYS   Keep journal logs for DAYS (default: 30; 0 disables vacuuming)
   --health-check DEVICE Report SMART/NVMe health for the specified device
+  --fstrim              Run fstrim manually when no active schedule is detected
   -h, --help            Show this help
 Distro defaults to the value configured by sysconfig.sh; otherwise it is required.
 EOF
@@ -63,8 +64,140 @@ detect_opensuse_variant() {
     esac
 }
 
+read_root_crontab() {
+    local output
+
+    if output="$(sudo crontab -l 2>&1)"; then
+        printf '%s\n' "$output"
+        return 0
+    fi
+    if [[ "$output" == *"no crontab for root"* ]]; then
+        return 0
+    fi
+
+    printf 'Warning: could not read the root crontab: %s\n' "$output" >&2
+    return 1
+}
+
+fstrim_schedule_exists() {
+    local schedule_file root_crontab
+
+    for schedule_file in \
+        /etc/crontab /etc/anacrontab /etc/cron.d/* \
+        /etc/cron.hourly/* /etc/cron.daily/* /etc/cron.weekly/* /etc/cron.monthly/*; do
+        [[ -f "$schedule_file" && -r "$schedule_file" ]] || continue
+        if grep -Ev '^[[:space:]]*#' "$schedule_file" | grep -Eq '(^|[[:space:]/])fstrim([[:space:]]|$)'; then
+            return 0
+        fi
+    done
+
+    if command -v crontab >/dev/null 2>&1; then
+        if ! root_crontab="$(read_root_crontab)"; then
+            return 2
+        fi
+        if grep -Ev '^[[:space:]]*#' <<< "$root_crontab" | grep -Eq '(^|[[:space:]/])fstrim([[:space:]]|$)'; then
+            return 0
+        fi
+    fi
+
+    return 1
+}
+
+detect_init_system() {
+    local init_name=""
+
+    if [[ -d /run/systemd/system ]]; then
+        printf 'systemd\n'
+        return
+    fi
+
+    if [[ -r /proc/1/comm ]]; then
+        IFS= read -r init_name < /proc/1/comm
+    fi
+    case "$init_name" in
+        systemd)
+            printf 'systemd\n'
+            ;;
+        runit|runit-init)
+            printf 'runit\n'
+            ;;
+        *)
+            if [[ -d /var/service ]] && command -v sv >/dev/null 2>&1; then
+                printf 'runit\n'
+            else
+                printf 'unknown\n'
+            fi
+            ;;
+    esac
+}
+
+cron_daemon_active() {
+    local daemon_name init_system service_path service_status
+
+    init_system="$(detect_init_system)"
+    if [[ "$init_system" == runit ]]; then
+        if ! command -v sv >/dev/null 2>&1; then
+            return 1
+        fi
+        for service_path in /var/service/cron /var/service/crond /var/service/cronie /var/service/dcron /var/service/fcron; do
+            [[ -e "$service_path" ]] || continue
+            service_status="$(sv status "$service_path" 2>/dev/null || true)"
+            if [[ "$service_status" == run:* ]]; then
+                return 0
+            fi
+        done
+        return 1
+    fi
+
+    if command -v pgrep >/dev/null 2>&1; then
+        for daemon_name in cron crond dcron fcron; do
+            if pgrep -x "$daemon_name" >/dev/null 2>&1; then
+                return 0
+            fi
+        done
+    fi
+
+    return 1
+}
+
+install_runit_fstrim_schedule() {
+    local fstrim_path root_crontab
+
+    if ! cron_daemon_active; then
+        printf 'Warning: no active cron service is available for weekly TRIM scheduling.\n' >&2
+        return 1
+    fi
+    if ! command -v crontab >/dev/null 2>&1; then
+        printf 'Warning: crontab is unavailable; cannot add the weekly TRIM schedule.\n' >&2
+        return 1
+    fi
+    if ! fstrim_path="$(command -v fstrim)"; then
+        printf 'Warning: fstrim is unavailable; cannot add the weekly TRIM schedule.\n' >&2
+        return 1
+    fi
+
+    if ! root_crontab="$(read_root_crontab)"; then
+        return 1
+    fi
+    if grep -Ev '^[[:space:]]*#' <<< "$root_crontab" | grep -Eq '(^|[[:space:]/])fstrim([[:space:]]|$)'; then
+        return 0
+    fi
+    if ! {
+        if [[ -n "$root_crontab" ]]; then
+            printf '%s\n' "$root_crontab"
+        fi
+        printf '%s\n' '# Managed by maintenance.sh: weekly TRIM' "0 3 * * 0 $fstrim_path -v /"
+    } | sudo crontab -; then
+        printf 'Warning: failed to install the weekly root crontab schedule for fstrim.\n' >&2
+        return 1
+    fi
+
+    echo "Added a weekly root crontab schedule for fstrim."
+}
+
 ASSUME_YES=false
 CLEAN_CACHE=false
+FSTRIM_OPT_IN=false
 JOURNAL_DAYS=30
 HEALTH_DEVICE=""
 DEFAULT_DISTRO=""
@@ -77,6 +210,9 @@ while (($#)); do
             ;;
         --clean-cache)
             CLEAN_CACHE=true
+            ;;
+        --fstrim)
+            FSTRIM_OPT_IN=true
             ;;
         --journal-days)
             if (($# < 2)); then
@@ -233,21 +369,55 @@ else
     echo "Skipping journal vacuuming; journalctl is unavailable."
 fi
 
-trim_timer_active=false
+trim_scheduled=false
 if command -v systemctl >/dev/null 2>&1; then
     if trim_timer_output="$(systemctl list-timers --no-legend fstrim.timer)"; then
         if [[ "$trim_timer_output" == *fstrim.timer* ]]; then
-            trim_timer_active=true
+            trim_scheduled=true
         fi
     else
-        printf 'Warning: could not check fstrim.timer; running manual TRIM.\n' >&2
+        printf 'Warning: could not check fstrim.timer; manual TRIM will remain opt-in.\n' >&2
     fi
 fi
 
-if [[ "$trim_timer_active" == true ]]; then
-    echo "The systemd fstrim.timer is scheduled; skipping manual TRIM."
-else
+schedule_check_failed=false
+cron_schedule_found=false
+if [[ "$trim_scheduled" == false ]]; then
+    if fstrim_schedule_exists; then
+        cron_schedule_found=true
+        if cron_daemon_active; then
+            trim_scheduled=true
+            echo "A cron fstrim schedule is active; skipping manual TRIM."
+        else
+            printf 'Warning: a cron fstrim schedule exists, but no cron service is active; enable cron with runit/Guinit before relying on it.\n' >&2
+        fi
+    else
+        schedule_check_status=$?
+        if [[ "$schedule_check_status" == 2 ]]; then
+            schedule_check_failed=true
+        fi
+    fi
+fi
+
+if [[ "$trim_scheduled" == false && "$cron_schedule_found" == false \
+    && "$schedule_check_failed" == false && "$FSTRIM_OPT_IN" == false ]] \
+    && [[ "$(detect_init_system)" == runit ]]; then
+    if install_runit_fstrim_schedule; then
+        if cron_daemon_active; then
+            trim_scheduled=true
+        else
+            printf 'Warning: the weekly TRIM entry was installed, but cron is no longer active; TRIM remains opt-in.\n' >&2
+        fi
+    fi
+fi
+
+if [[ "$trim_scheduled" == true ]]; then
+    echo "A scheduled fstrim job is available; skipping manual TRIM."
+elif [[ "$FSTRIM_OPT_IN" == true ]]; then
+    echo "No active fstrim schedule detected; running requested manual TRIM."
     sudo fstrim -v /
+else
+    echo "No active fstrim schedule detected; skipping TRIM. Use --fstrim to run it manually."
 fi
 
 echo "Maintenance complete!"

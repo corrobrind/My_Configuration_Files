@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-#set working directories
+# Resolve repository and user configuration paths used throughout installation.
 BASE_DIR="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
 CONFIG_DIR="$HOME/.config"
 FISH_CONFIG_DIR="$CONFIG_DIR/fish"
 LOCAL_BIN_DIR="$HOME/.local/bin"
+
+# Track requested shells, terminal, and distro-specific setup decisions.
 INSTALL_BASH=true
 INSTALL_FISH=false
 INSTALL_ZSH=false
@@ -16,7 +18,66 @@ COPY_SHELL_CONFIGS=false
 TERMINAL=""
 TERMINAL_PACKAGE=""
 OPENSUSE_VARIANT=""
+VOID_INIT_SYSTEM=""
 
+# Preserve an existing target beside itself before the installer replaces it.
+backup_existing_path() {
+    local target="$1"
+    local use_sudo="${2:-false}"
+    local timestamp backup_path suffix=0
+
+    if [[ ! -e "$target" && ! -L "$target" ]]; then
+        return 0
+    fi
+
+    timestamp="$(date +%Y%m%d%H%M%S)"
+    backup_path="${target}.backup-${timestamp}"
+    while [[ -e "$backup_path" || -L "$backup_path" ]]; do
+        suffix=$((suffix + 1))
+        backup_path="${target}.backup-${timestamp}-${suffix}"
+    done
+
+    if [[ "$use_sudo" == true ]]; then
+        sudo cp -a -- "$target" "$backup_path"
+    else
+        cp -a -- "$target" "$backup_path"
+    fi
+    printf 'Backed up %s to %s\n' "$target" "$backup_path"
+}
+
+# Identify Void's init system for the service helpers written to shell configs.
+detect_void_init_system() {
+    local init_name=""
+
+    if [[ -d /run/systemd/system ]]; then
+        printf 'systemd\n'
+        return
+    fi
+
+    if [[ -r /proc/1/comm ]]; then
+        IFS= read -r init_name < /proc/1/comm
+    fi
+    case "$init_name" in
+        systemd)
+            printf 'systemd\n'
+            return
+            ;;
+        runit|runit-init)
+            printf 'runit\n'
+            return
+            ;;
+    esac
+
+    if [[ -d /var/service ]] && command -v sv >/dev/null 2>&1; then
+        printf 'runit\n'
+        return
+    fi
+
+    printf 'Error: cannot determine whether this Void system uses systemd or runit.\n' >&2
+    return 1
+}
+
+# Distinguish Leap from Tumbleweed so package updates use the right workflow.
 detect_opensuse_variant() {
     local key value os_id="" pretty_name=""
 
@@ -66,6 +127,7 @@ detect_opensuse_variant() {
     esac
 }
 
+# Install shared command-line helpers used by the shell profiles.
 setup_shared_tools() {
     mkdir -p "$LOCAL_BIN_DIR"
     curl --fail --location --retry 3 \
@@ -76,6 +138,7 @@ setup_shared_tools() {
     tldr --update 2>/dev/null || true
 }
 
+# Download and register FiraCode Nerd Font for the current user.
 install_firacode_nerd_font() {
     local font_dir="$HOME/.local/share/fonts"
 
@@ -90,6 +153,7 @@ install_firacode_nerd_font() {
     )
 }
 
+# Collect multi-select and required single-choice answers interactively or by input.
 checkbox_select() {
     local title="$1"
     local single=false
@@ -303,6 +367,7 @@ checkbox_select() {
     done
 }
 
+# Convert selected optional shells into package names and installer flags.
 select_shells() {
     local shell
 
@@ -328,6 +393,7 @@ select_shells() {
     done
 }
 
+# Record the chosen terminal and its distro package name.
 select_terminal() {
     checkbox_select "Choose a terminal to install and configure:" --single kitty alacritty skip
 
@@ -344,6 +410,7 @@ select_terminal() {
     esac
 }
 
+# Choose the terminal's shell without changing the account's login shell.
 select_default_shell() {
     local title="Choose the default shell:"
 
@@ -362,6 +429,7 @@ select_default_shell() {
     done
 }
 
+# Add or update Alacritty's shell setting in TOML format.
 set_toml_shell() {
     local file="$1"
     local temporary_file
@@ -403,6 +471,7 @@ set_toml_shell() {
     mv "$temporary_file" "$file"
 }
 
+# Add or update Alacritty's shell setting in legacy YAML format.
 set_yaml_shell() {
     local file="$1"
     local temporary_file
@@ -472,6 +541,7 @@ set_yaml_shell() {
     mv "$temporary_file" "$file"
 }
 
+# Configure the existing Alacritty format, backing it up before editing.
 configure_alacritty() {
     local alacritty_config_dir="$CONFIG_DIR/alacritty"
 
@@ -480,21 +550,27 @@ configure_alacritty() {
     fi
 
     if [[ -f "$alacritty_config_dir/alacritty.toml" ]]; then
+        backup_existing_path "$alacritty_config_dir/alacritty.toml"
         set_toml_shell "$alacritty_config_dir/alacritty.toml"
     elif [[ -f "$alacritty_config_dir/alacritty.yml" ]]; then
+        backup_existing_path "$alacritty_config_dir/alacritty.yml"
         set_yaml_shell "$alacritty_config_dir/alacritty.yml"
     elif [[ -f "$alacritty_config_dir/alacritty.yaml" ]]; then
+        backup_existing_path "$alacritty_config_dir/alacritty.yaml"
         set_yaml_shell "$alacritty_config_dir/alacritty.yaml"
     else
         set_toml_shell "$alacritty_config_dir/alacritty.toml"
     fi
 }
 
+# Install Fastfetch's user config and assets, enabling Kitty image output if selected.
 copy_fastfetch_config() {
     local fastfetch_config="$CONFIG_DIR/fastfetch/config.jsonc"
 
     mkdir -p "$CONFIG_DIR/fastfetch"
+    backup_existing_path "$fastfetch_config"
     cp "$BASE_DIR/fastfetch/config.jsonc" "$fastfetch_config"
+    backup_existing_path "$CONFIG_DIR/fastfetch/assets"
     mkdir -p "$CONFIG_DIR/fastfetch/assets"
     cp -R "$BASE_DIR/fastfetch/assets/." "$CONFIG_DIR/fastfetch/assets/"
 
@@ -513,6 +589,7 @@ copy_fastfetch_config() {
     fi
 }
 
+# Ask whether the selected shell startup files should be replaced with repo configs.
 select_shell_config_copy() {
     local answer
 
@@ -534,6 +611,7 @@ select_shell_config_copy() {
     done
 }
 
+# Add packages required by the copied shell configuration files.
 add_shell_config_packages() {
     if [[ "$COPY_SHELL_CONFIGS" != true ]]; then
         return
@@ -549,21 +627,25 @@ add_shell_config_packages() {
     fi
 }
 
+# Include the selected terminal in the distro package list.
 add_terminal_package() {
     if [[ -n "$TERMINAL_PACKAGE" ]]; then
         packages+=("$TERMINAL_PACKAGE")
     fi
 }
 
+# Collect browser choices for repository or Flatpak installation.
 select_web_browsers() {
     checkbox_select "Select web browsers to install (press Enter to skip):" librewolf brave chrome chromium zen
     SELECTED_BROWSERS=("${CHECKBOX_SELECTION[@]}")
 }
 
+# Map a browser choice to its distro repository package name.
 browser_package_name() {
     case "$1:$DISTRO" in
         librewolf:*) printf '%s\n' librewolf ;;
         brave:arch) printf '%s\n' brave ;;
+        brave:void) printf '%s\n' brave ;;
         brave:*) printf '%s\n' brave-browser ;;
         chrome:arch) printf '%s\n' google-chrome ;;
         chrome:void) printf '%s\n' google-chrome ;;
@@ -575,6 +657,7 @@ browser_package_name() {
     esac
 }
 
+# Map a browser choice to its Flathub application ID.
 browser_flatpak_app() {
     case "$1" in
         librewolf) printf '%s\n' io.gitlab.librewolf-community ;;
@@ -586,6 +669,7 @@ browser_flatpak_app() {
     esac
 }
 
+# Check whether a package is available from the selected distro's repositories.
 browser_package_available() {
     local package="$1"
 
@@ -617,6 +701,7 @@ browser_package_available() {
     esac
 }
 
+# Ensure Flatpak and Flathub are configured, then install the requested app IDs.
 install_flatpak_apps() {
     local -a flatpak_apps=("$@")
 
@@ -635,6 +720,7 @@ install_flatpak_apps() {
     sudo flatpak install --system --assumeyes flathub "${flatpak_apps[@]}"
 }
 
+# Install selected browsers from distro repositories when possible, otherwise Flatpak.
 install_selected_browsers() {
     local browser
     local package
@@ -671,6 +757,7 @@ install_selected_browsers() {
     fi
 }
 
+# Install ProtonUp-Qt from a distro repository or its Flatpak when unavailable.
 install_protonup_qt() {
     local package=protonup-qt
 
@@ -687,6 +774,7 @@ install_protonup_qt() {
     fi
 }
 
+# Install selected distro shell configs and append init-specific helpers where needed.
 copy_distro_configs() {
     local fish_config="$1"
     local bash_config="$2"
@@ -700,14 +788,17 @@ copy_distro_configs() {
     fi
 
     if [[ "$INSTALL_FISH" == true ]]; then
+        backup_existing_path "$FISH_CONFIG_DIR/config.fish"
         cp "$BASE_DIR/$fish_config" "$FISH_CONFIG_DIR/config.fish"
         copied_configs+=("$FISH_CONFIG_DIR/config.fish")
     fi
     if [[ "$INSTALL_BASH" == true ]]; then
+        backup_existing_path "$HOME/.bashrc"
         cp "$BASE_DIR/$bash_config" "$HOME/.bashrc"
         copied_configs+=("$HOME/.bashrc")
     fi
     if [[ "$INSTALL_ZSH" == true ]]; then
+        backup_existing_path "$HOME/.zshrc"
         cp "$BASE_DIR/$zsh_config" "$HOME/.zshrc"
         copied_configs+=("$HOME/.zshrc")
     fi
@@ -721,6 +812,87 @@ copy_distro_configs() {
         done
     fi
 
+    if [[ "$DISTRO" == void ]]; then
+        case "$VOID_INIT_SYSTEM" in
+            systemd)
+                # Add systemd journal and user-service commands to the selected profiles.
+                if [[ "$INSTALL_BASH" == true ]]; then
+                    cat >> "$HOME/.bashrc" <<'EOF'
+
+alias hug="systemctl --user restart hugo"
+alias lanm="systemctl --user restart lan-mouse"
+EOF
+                fi
+                if [[ "$INSTALL_FISH" == true ]]; then
+                    cat >> "$FISH_CONFIG_DIR/config.fish" <<'EOF'
+
+function jctl
+    command journalctl -p 3 -xb $argv
+end
+EOF
+                fi
+                ;;
+            runit)
+                if [[ "$INSTALL_BASH" == true ]]; then
+                    cat >> "$HOME/.bashrc" <<'EOF'
+
+# Restart only services enabled under runit's service directory.
+restart_managed_service() {
+    local service_name="$1"
+    local runit_service="/var/service/$service_name"
+
+    if [[ -e "$runit_service" ]]; then
+        sudo sv restart "$runit_service"
+    else
+        printf 'Error: no enabled runit service at %s.\n' "$runit_service" >&2
+        if command -v guinit >/dev/null 2>&1; then
+            printf 'Use Guinit to inspect and manage available services.\n' >&2
+            guinit
+        fi
+        return 1
+    fi
+}
+
+hug() {
+    restart_managed_service hugo
+}
+
+lanm() {
+    restart_managed_service lan-mouse
+}
+EOF
+                fi
+                if [[ "$INSTALL_FISH" == true ]]; then
+                    # Provide Guinit service status in place of the unavailable system journal.
+                    cat >> "$FISH_CONFIG_DIR/config.fish" <<'EOF'
+
+function jctl
+    if command -q guinit
+        if test (count $argv) -gt 0
+            printf 'Journal filters are not supported by Guinit; opening its service view.\n' >&2
+        end
+        command guinit
+    else if command -q sv; and test -d /var/service
+        printf 'Runit has no system journal; showing service status. Use Guinit to inspect service logs.\n' >&2
+        set -l runit_services /var/service/*
+        if test (count $runit_services) -gt 0
+            command sv status $runit_services
+        else
+            printf 'Error: no runit services are enabled under /var/service.\n' >&2
+            return 1
+        end
+    else
+        printf 'Error: no Guinit or runit service manager is available.\n' >&2
+        return 127
+    end
+end
+EOF
+                fi
+                ;;
+        esac
+    fi
+
+    # Start Fastfetch from the chosen shell's interactive startup path.
     case "$DEFAULT_SHELL" in
         bash)
             cat >> "$HOME/.bashrc" <<'EOF'
@@ -754,6 +926,7 @@ EOF
     fi
 }
 
+# Install the maintenance and file-organization utilities in ~/Scripts.
 install_user_scripts() {
     local scripts_dir="$HOME/Scripts"
 
@@ -768,6 +941,7 @@ install_user_scripts() {
     echo "Installed maintenance, folder-organization, and test scripts to $scripts_dir"
 }
 
+# Optionally install Starship prompt files for the shells selected above.
 copy_starship_configs() {
     local selected_configs=""
 
@@ -796,12 +970,15 @@ copy_starship_configs() {
         case "${yn,,}" in
             y|yes)
                 if [[ "$INSTALL_BASH" == true ]]; then
+                    backup_existing_path "$CONFIG_DIR/starship_bash.toml"
                     cp "$BASE_DIR/starship_bash.toml" "$CONFIG_DIR/"
                 fi
                 if [[ "$INSTALL_ZSH" == true ]]; then
+                    backup_existing_path "$CONFIG_DIR/starship_zsh.toml"
                     cp "$BASE_DIR/starship_zsh.toml" "$CONFIG_DIR/"
                 fi
                 if [[ "$INSTALL_FISH" == true ]]; then
+                    backup_existing_path "$CONFIG_DIR/starship_fish.toml"
                     cp "$BASE_DIR/starship_fish.toml" "$CONFIG_DIR/"
                 fi
                 break
@@ -817,7 +994,7 @@ copy_starship_configs() {
     done
 }
 
-#prompts user to declare which linux distro is being used
+# Ask which supported distro is being configured and detect its release variant.
 read -r -p "Enter your Linux distro (ubuntu/arch/fedora/opensuse/void): " DISTRO
 DISTRO="${DISTRO,,}"
 
@@ -836,12 +1013,20 @@ if [[ "$DISTRO" == opensuse ]]; then
     echo "Detected openSUSE $OPENSUSE_VARIANT."
 fi
 
+# Gather shell, terminal, default-shell, and config-copy preferences.
 select_shells
 select_terminal
 select_default_shell
 select_shell_config_copy
 
-#creates shell configuration, wallpaper directories and account icon directories
+if [[ "$DISTRO" == void && "$COPY_SHELL_CONFIGS" == true ]]; then
+    if ! VOID_INIT_SYSTEM="$(detect_void_init_system)"; then
+        exit 1
+    fi
+    printf 'Detected Void init system: %s.\n' "$VOID_INIT_SYSTEM"
+fi
+
+# Prepare user config directories and copy the selected distro shell profiles.
 mkdir -p "$CONFIG_DIR"
 if [[ "$INSTALL_FISH" == true ]]; then
     mkdir -p "$FISH_CONFIG_DIR"
@@ -855,31 +1040,39 @@ case "$DISTRO" in
     void) copy_distro_configs "config_void.fish" "bashrc_void" "zshrc_void" ;;
 esac
 
+# Install user scripts and prepare system locations for wallpapers and account icons.
 install_user_scripts
 
 sudo mkdir -p /usr/share/wallpapers /var/lib/AccountsService/icons
 sudo mkdir -p /etc/NetworkManager/conf.d
+ACCOUNT_ICON_PATH="/var/lib/AccountsService/icons/$(id -un).png"
 
-# Copy dot files to their appropriate locations.
+# Copy user terminal, Fastfetch, and system NetworkManager/account configuration.
 copy_fastfetch_config
 if [[ "$TERMINAL" == kitty ]]; then
-    cp -R "$BASE_DIR/kitty" "$CONFIG_DIR/"
+    mkdir -p "$CONFIG_DIR/kitty"
+    backup_existing_path "$CONFIG_DIR/kitty/kitty.conf"
+    cp "$BASE_DIR/kitty/kitty.conf" "$CONFIG_DIR/kitty/kitty.conf"
     sed -i -E "s|^[[:space:]]*shell[[:space:]].*|shell $DEFAULT_SHELL|" "$CONFIG_DIR/kitty/kitty.conf"
 fi
 
 sudo cp -r "$BASE_DIR/Wallpapers/Anime" /usr/share/wallpapers/
 sudo cp -r "$BASE_DIR/Wallpapers/Painted Landscapes" /usr/share/wallpapers/
 sudo cp -r "$BASE_DIR/Wallpapers/Video Games" /usr/share/wallpapers/
-sudo cp "$BASE_DIR/Account Avatars/avatar.png" /var/lib/AccountsService/icons/corey.png
+backup_existing_path "$ACCOUNT_ICON_PATH" true
+sudo cp "$BASE_DIR/Account Avatars/avatar.png" "$ACCOUNT_ICON_PATH"
 
+backup_existing_path "$HOME/.tmux.conf"
 cp "$BASE_DIR/tmux.conf" "$HOME/.tmux.conf"
-cp "$BASE_DIR/kglobalshortcutsrc" "$CONFIG_DIR/kglobalshortcutsrc"
+backup_existing_path /etc/NetworkManager/conf.d/default-wifi-powersave-on.conf true
 sudo cp "$BASE_DIR/default-wifi-powersave-on.conf" "/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf"
+# Offer Starship configs separately from the shell startup files.
 copy_starship_configs
 
-#installs required packages and deploys configuration files determined by distro choice
+# Install the distro's packages, fonts, and selected optional applications.
 case "$DISTRO" in
     ubuntu)
+        # Refresh APT, install the Ubuntu package set, and configure optional apps.
         echo "Running Ubuntu specific commands"
         sudo apt update
         steam_package=steam
@@ -899,6 +1092,7 @@ case "$DISTRO" in
         ;;
 
     arch)
+        # Upgrade and install Arch packages, then configure optional applications.
         echo "Running Arch Linux specific commands"
         packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide starship tmux tealdeer asciiquarium nyancat python curl ttf-firacode-nerd fontconfig noto-fonts-cjk steam)
         add_terminal_package
@@ -912,8 +1106,10 @@ case "$DISTRO" in
         ;;
 
     fedora)
+        # Back up DNF settings, enable required repositories, then install Fedora packages.
         echo "Running Fedora specific commands"
-        sudo cp -r "$BASE_DIR/dnf.conf" /etc/dnf/dnf.conf
+        backup_existing_path /etc/dnf/dnf.conf true
+        sudo cp "$BASE_DIR/dnf.conf" /etc/dnf/dnf.conf
         sudo dnf upgrade -y
         sudo dnf copr enable -y atim/starship
         sudo dnf copr enable -y aquacash5/nerd-fonts
@@ -932,6 +1128,7 @@ case "$DISTRO" in
         ;;
 
     opensuse)
+        # Refresh Zypper repositories, install the openSUSE package set, and optional apps.
         echo "Running Opensuse specific commands"
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
@@ -948,12 +1145,12 @@ case "$DISTRO" in
         ;;
 
     void)
+        # Update XBPS, enable Steam repositories when supported, and install Void packages.
         echo "Running Void Linux specific commands"
         sudo xbps-install -Syu -y
         steam_packages=()
         if [[ "$(uname -m)" == x86_64 ]] && xbps-query -p pkgver glibc >/dev/null 2>&1; then
             sudo xbps-install -Sy void-repo-nonfree void-repo-multilib void-repo-multilib-nonfree
-            sudo xbps-install -S
             steam_packages=(steam libgcc-32bit libstdc++-32bit libdrm-32bit libglvnd-32bit mesa-dri-32bit)
         else
             echo "Skipping Steam; it requires x86_64 with glibc on Void Linux."
@@ -976,5 +1173,6 @@ case "$DISTRO" in
 
 esac
 
+# Apply the selected shell to Alacritty after package and configuration setup.
 configure_alacritty
 

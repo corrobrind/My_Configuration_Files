@@ -32,10 +32,6 @@ if [ -f /usr/share/bash-completion/bash_completion ]; then
 elif [ -f /etc/bash_completion ]; then
 	. /etc/bash_completion
 fi
-if command -v zoxide >/dev/null 2>&1; then
-    eval "$(zoxide init --cmd=cd bash)"
-fi
-
 # Disable the bell
 if [[ $- == *i* ]]; then bind "set bell-style visible"; fi
 
@@ -131,7 +127,12 @@ alias less='less -R'
 alias cls='clear'
 alias install='sudo xbps-install -S'
 alias remove='sudo xbps-remove -R'
-alias upall='sudo xbps-install -Su && flatpak update'
+upall() {
+    sudo xbps-install -Su || return
+    if command -v flatpak >/dev/null 2>&1; then
+        flatpak update
+    fi
+}
 alias update='upall'
 alias top='btop'
 alias multitail='multitail --no-repeat -c'
@@ -339,16 +340,6 @@ up() {
 	cd $d
 }
 
-# Automatically do an ls after each cd, z, or zoxide
-cd ()
-{
-	if [ -n "$1" ]; then
-		builtin cd "$@" && ls
-	else
-		builtin cd ~ && ls
-	fi
-}
-
 # Returns the last 2 fields of the working directory
 pwdtail() {
 	pwd | awk -F/ '{nlast = NF -1;print $nlast"/"$NF}'
@@ -420,11 +411,10 @@ distribution () {
 }
 
 
-DISTRIBUTION=$(distribution)
-if [ "$DISTRIBUTION" = "redhat" ] || [ "$DISTRIBUTION" = "arch" ] || [ "$DISTRIBUTION" = "void" ]; then
-      alias cat='bat'
-else
-      alias cat='batcat'
+if command -v bat >/dev/null 2>&1; then
+    alias cat='bat'
+elif command -v batcat >/dev/null 2>&1; then
+    alias cat='batcat'
 fi
 
 # Show the current version of the operating system
@@ -483,15 +473,15 @@ install_bashrc_support() {
 			sudo zypper install multitail tree zoxide trash-cli fzf bash-completion fastfetch
 			;;
 		"debian")
-			sudo apt-get install multitail tree zoxide trash-cli fzf bash-completion
+			sudo apt install multitail tree zoxide trash-cli fzf bash-completion
 			# Fetch the latest fastfetch release URL for linux-amd64 deb file
 			FASTFETCH_URL=$(curl -s https://api.github.com/repos/fastfetch-cli/fastfetch/releases/latest | grep "browser_download_url.*linux-amd64.deb" | cut -d '"' -f 4)
 
 			# Download the latest fastfetch deb file
 			curl -sL $FASTFETCH_URL -o /tmp/fastfetch_latest_amd64.deb
 
-			# Install the downloaded deb file using apt-get
-			sudo apt-get install /tmp/fastfetch_latest_amd64.deb
+			# Install the downloaded deb file using apt
+			sudo apt install /tmp/fastfetch_latest_amd64.deb
 			;;
 		"arch")
 			paru -S --needed --noconfirm multitail tree zoxide trash-cli fzf bash-completion fastfetch
@@ -630,8 +620,7 @@ function hb {
 # Set the ultimate amazing command prompt
 #######################################################
 
-alias hug="systemctl --user restart hugo"
-alias lanm="systemctl --user restart lan-mouse"
+# sysconfig.sh appends init-specific service commands when installing this config.
 
 # Check if the shell is interactive
 if [[ $- == *i* ]]; then
@@ -639,10 +628,21 @@ if [[ $- == *i* ]]; then
     bind '"\C-f":"zi\n"'
 fi
 
-export PATH=$PATH:"$HOME/.local/bin:$HOME/.cargo/bin:/var/lib/flatpak/exports/bin:/.local/share/flatpak/exports/bin"
+export PATH=$PATH:"$HOME/.local/bin:$HOME/.cargo/bin:/var/lib/flatpak/exports/bin:$HOME/.local/share/flatpak/exports/bin"
 
 if command -v zoxide >/dev/null 2>&1; then
     eval "$(zoxide init --cmd=cd bash)"
+    cd() {
+        __zoxide_z "$@" && ls
+    }
+else
+    cd() {
+        if [[ -n "$1" ]]; then
+            builtin cd "$@" && ls
+        else
+            builtin cd ~ && ls
+        fi
+    }
 fi
 if [[ $- == *i* ]] && command -v starship >/dev/null 2>&1; then
     eval "$(starship init bash)"

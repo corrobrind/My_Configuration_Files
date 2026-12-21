@@ -127,7 +127,12 @@ alias less='less -R'
 alias cls='clear'
 alias install='sudo pacman -S'
 alias remove='sudo pacman -Rs'
-alias upall='sudo pacman -Syu && flatpak update'
+upall() {
+    sudo pacman -Syu || return
+    if command -v flatpak >/dev/null 2>&1; then
+        flatpak update
+    fi
+}
 alias update='upall'
 alias top='btop'
 alias multitail='multitail --no-repeat -c'
@@ -411,11 +416,10 @@ distribution () {
 }
 
 
-DISTRIBUTION=$(distribution)
-if [ "$DISTRIBUTION" = "redhat" ] || [ "$DISTRIBUTION" = "arch" ]; then
-      alias cat='bat'
-else
-      alias cat='batcat'
+if command -v bat >/dev/null 2>&1; then
+    alias cat='bat'
+elif command -v batcat >/dev/null 2>&1; then
+    alias cat='batcat'
 fi
 
 # Show the current version of the operating system
@@ -471,15 +475,15 @@ install_bashrc_support() {
 			sudo zypper install multitail tree zoxide trash-cli fzf bash-completion fastfetch
 			;;
 		"debian")
-			sudo apt-get install multitail tree zoxide trash-cli fzf bash-completion
+			sudo apt install multitail tree zoxide trash-cli fzf bash-completion
 			# Fetch the latest fastfetch release URL for linux-amd64 deb file
 			FASTFETCH_URL=$(curl -s https://api.github.com/repos/fastfetch-cli/fastfetch/releases/latest | grep "browser_download_url.*linux-amd64.deb" | cut -d '"' -f 4)
 
 			# Download the latest fastfetch deb file
 			curl -sL $FASTFETCH_URL -o /tmp/fastfetch_latest_amd64.deb
 
-			# Install the downloaded deb file using apt-get
-			sudo apt-get install /tmp/fastfetch_latest_amd64.deb
+			# Install the downloaded deb file using apt
+			sudo apt install /tmp/fastfetch_latest_amd64.deb
 			;;
 		"arch")
 			paru -S --needed --noconfirm multitail tree zoxide trash-cli fzf bash-completion fastfetch
@@ -624,7 +628,7 @@ if [[ $- == *i* ]]; then
     bind '"\C-f":"zi\n"'
 fi
 
-export PATH=$PATH:"$HOME/.local/bin:$HOME/.cargo/bin:/var/lib/flatpak/exports/bin:/.local/share/flatpak/exports/bin"
+export PATH=$PATH:"$HOME/.local/bin:$HOME/.cargo/bin:/var/lib/flatpak/exports/bin:$HOME/.local/share/flatpak/exports/bin"
 
 if command -v zoxide >/dev/null 2>&1; then
     eval "$(zoxide init --cmd=cd bash)"

@@ -1,6 +1,3 @@
-if command -q bat
-    set -x MANPAGER "sh -c 'col -bx | bat -l man -p'"
-end
 export MANROFFOPT="-c"
 set -x STARSHIP_CONFIG ~/.config/starship_fish.toml
 ### Aliases ###
@@ -43,7 +40,13 @@ alias emacs="emacsclient -c -a 'emacs'"
 
 alias install='sudo xbps-install -S'
 alias remove='sudo xbps-remove -R'
-alias upall="sudo xbps-install -Su && flatpak update"
+function upall
+    sudo xbps-install -Su
+    or return
+    if command -q flatpak
+        flatpak update
+    end
+end
 alias update='upall'
 alias cleanup='sudo xbps-remove -o && sudo xbps-remove -O' # remove orphaned packages and clean outdated cache
 
@@ -60,7 +63,7 @@ alias mkgz='tar -cvzf'
 alias untar='tar -xvf'
 alias unbz2='tar -xvjf'
 alias ungz='tar -xvzf'
-alias l.='lsd -a | egrep "^/."'
+alias l.='lsd -A | grep "^\\."'
 
 # colorize grep output (good for log files)
 alias grep='grep --color=auto'
@@ -69,14 +72,19 @@ alias fgrep='fgrep --color=auto'
 
 # adding flags
 alias cp="cp -i" # confirm before overwriting somethin
-alias df='df -h' # human-readable sizes
 alias free='free -m' #show sizes in MB
 
 # change top to btop
 alias top='btop'
 
 # change cat to bat
-alias cat="bat"
+if command -q bat
+    set -x MANPAGER "sh -c 'col -bx | bat -l man -p'"
+    alias cat='bat'
+else if command -q batcat
+    set -x MANPAGER "sh -c 'col -bx | batcat -l man -p'"
+    alias cat='batcat'
+end
 
 # change df to duf
 alias df='duf'
@@ -97,13 +105,11 @@ alias newtag='git tag -a'
 alias ssn="sudo shutdown now"
 alias sr="sudo reboot"
 
-# get error messages from Journalctl
-alias jctl="journalctl -p 3 -xb"
+# sysconfig.sh appends the init-specific jctl implementation when installing this config.
 
 # fun applications
 alias umatrix="unimatrix --speed 90"
 alias nyan="nyancat -ns"
-alias fortune="fortune -o | cowsay | lolcat"
 
 if command -q starship
     starship init fish | source

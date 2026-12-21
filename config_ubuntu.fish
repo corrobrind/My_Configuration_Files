@@ -1,6 +1,3 @@
-if command -q bat
-    set -x MANPAGER "sh -c 'col -bx | bat -l man -p'"
-end
 export MANROFFOPT="-c"
 set -x STARSHIP_CONFIG ~/.config/starship_fish.toml
 ### Aliases ###
@@ -44,9 +41,17 @@ alias emacs="emacsclient -c -a 'emacs'"
 # apt commands
 alias install='sudo apt update && sudo apt install'
 alias remove='sudo apt update && sudo apt remove'
-alias upall="sudo apt update && sudo apt upgrade && flatpak update"
+function upall
+    sudo apt update
+    or return
+    sudo apt upgrade
+    or return
+    if command -q flatpak
+        flatpak update
+    end
+end
 alias update='upall'
-alias cleanup='sudo apt autoremove && sudo apt-get clean all ' # remove orphaned packages and clean cache
+alias cleanup='sudo apt autoremove && sudo apt clean' # remove orphaned packages and clean cache
 
 # changing ls to lsd
 alias ls='lsd -lh --group-directories-first' # my preferred listing
@@ -70,14 +75,19 @@ alias fgrep='fgrep --color=auto'
 
 # adding flags
 alias cp="cp -i" # confirm before overwriting somethin
-alias df='df -h' # human-readable sizes
 alias free='free -m' #show sizes in MB
 
 # change top to btop
 alias top='btop'
 
 # change cat to bat
-alias cat="bat"
+if command -q bat
+    set -x MANPAGER "sh -c 'col -bx | bat -l man -p'"
+    alias cat='bat'
+else if command -q batcat
+    set -x MANPAGER "sh -c 'col -bx | batcat -l man -p'"
+    alias cat='batcat'
+end
 
 # change df to duf
 alias df='duf'
@@ -104,7 +114,6 @@ alias jctl="journalctl -p 3 -xb"
 # fun applications
 alias umatrix="unimatrix --speed 90"
 alias nyan="nyancat -ns"
-alias fortune="fortune -o | cowsay | lolcat"
 
 if command -q starship
     starship init fish | source
