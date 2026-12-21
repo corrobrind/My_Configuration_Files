@@ -21,7 +21,7 @@ chmod +x sysconfig.sh
 ./sysconfig.sh
 ```
 
-To run it without a Git clone, download and extract the complete repository archive locally before starting the installer. `sysconfig.sh` relies on neighboring configuration files and assets, so piping only the script from GitHub into Bash is not sufficient. This downloads the published `main` branch; unpushed changes are not included.
+To run it without a Git clone, download and extract the complete repository archive locally before starting the installer. `sysconfig.sh` relies on neighboring configuration files and assets, so piping only the script from GitHub into Bash is not sufficient. This downloads the published `main` branch; unpushed changes are not included. The temporary source directory is removed after a successful run and kept if installation fails.
 
 ```bash
 (
@@ -30,9 +30,8 @@ To run it without a Git clone, download and extract the complete repository arch
     curl --fail --location --retry 3 \
         https://github.com/corrobrind/My_Configuration_Files/archive/refs/heads/main.tar.gz |
         tar -xz --strip-components=1 -C "$tmpdir"
-    cd "$tmpdir"
-    bash ./sysconfig.sh
-    printf 'Extracted source files remain in %s\n' "$tmpdir"
+        (cd "$tmpdir" && bash ./sysconfig.sh)
+        rm -r -- "$tmpdir"
 )
 ```
 
