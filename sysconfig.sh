@@ -11,6 +11,9 @@ LOCAL_BIN_DIR="$HOME/.local/bin"
 INSTALL_BASH=true
 INSTALL_FISH=false
 INSTALL_ZSH=false
+INSTALL_WALLPAPERS=false
+INSTALL_ACCOUNT_AVATAR=false
+INSTALL_WIFI_POWERSAVE_CONFIG=false
 SELECTED_SHELLS=()
 SHELL_PACKAGES=()
 DEFAULT_SHELL=""
@@ -578,6 +581,73 @@ select_shell_config_copy() {
     done
 }
 
+# Ask whether the system-wide wallpaper collection should be installed.
+select_wallpapers() {
+    local answer
+
+    while true; do
+        read -r -p "Do you want to install the wallpapers? (y/yes or n/no)? " answer
+        case "${answer,,}" in
+            y|yes)
+                INSTALL_WALLPAPERS=true
+                return
+                ;;
+            n|no)
+                INSTALL_WALLPAPERS=false
+                return
+                ;;
+            *)
+                echo "Invalid response. Please enter y/yes or n/no." >&2
+                ;;
+        esac
+    done
+}
+
+# Ask whether to set the current user's system-wide account avatar.
+select_account_avatar() {
+    local answer
+
+    while true; do
+        read -r -p "Do you want to install the account avatar? (y/yes or n/no)? " answer
+        case "${answer,,}" in
+            y|yes)
+                INSTALL_ACCOUNT_AVATAR=true
+                return
+                ;;
+            n|no)
+                INSTALL_ACCOUNT_AVATAR=false
+                return
+                ;;
+            *)
+                echo "Invalid response. Please enter y/yes or n/no." >&2
+                ;;
+        esac
+    done
+}
+
+# Explain the tradeoff before asking whether to disable Wi-Fi power saving.
+select_wifi_powersave_config() {
+    local answer
+
+    printf 'This system-wide NetworkManager setting disables Wi-Fi power saving. It may help if your adapter or driver causes Wi-Fi drops, instability, or poor latency/throughput, but it uses more power and can reduce battery life. It is most useful when troubleshooting Wi-Fi issues or on systems usually connected to power; leave it off if Wi-Fi is reliable and battery life matters.\n'
+    while true; do
+        read -r -p "Do you want to install this Wi-Fi setting? (y/yes or n/no)? " answer
+        case "${answer,,}" in
+            y|yes)
+                INSTALL_WIFI_POWERSAVE_CONFIG=true
+                return
+                ;;
+            n|no)
+                INSTALL_WIFI_POWERSAVE_CONFIG=false
+                return
+                ;;
+            *)
+                echo "Invalid response. Please enter y/yes or n/no." >&2
+                ;;
+        esac
+    done
+}
+
 # Add packages required by the copied shell configuration files.
 add_shell_config_packages() {
     if [[ "$COPY_SHELL_CONFIGS" != true ]]; then
@@ -964,6 +1034,9 @@ select_shells
 select_terminal
 select_default_shell
 select_shell_config_copy
+select_wallpapers
+select_account_avatar
+select_wifi_powersave_config
 
 if [[ "$DISTRO" == void && "$COPY_SHELL_CONFIGS" == true ]]; then
     printf 'Using runit-compatible service helpers for Void Linux.\n'
@@ -983,14 +1056,14 @@ case "$DISTRO" in
     void) copy_distro_configs "config_void.fish" "bashrc_void" "zshrc_void" ;;
 esac
 
-# Install user scripts and prepare system locations for wallpapers and account icons.
+# Install user scripts and prepare selected system configuration locations.
 install_user_scripts
 
-sudo mkdir -p /usr/share/wallpapers /var/lib/AccountsService/icons
-sudo mkdir -p /etc/NetworkManager/conf.d
-ACCOUNT_ICON_PATH="/var/lib/AccountsService/icons/$(id -un).png"
+if [[ "$INSTALL_WALLPAPERS" == true ]]; then
+    sudo mkdir -p /usr/share/wallpapers
+fi
 
-# Copy user terminal, Fastfetch, and system NetworkManager/account configuration.
+# Copy user terminal and Fastfetch configuration.
 copy_fastfetch_config
 if [[ "$TERMINAL" == kitty ]]; then
     mkdir -p "$CONFIG_DIR/kitty"
@@ -999,16 +1072,31 @@ if [[ "$TERMINAL" == kitty ]]; then
     sed -i -E "s|^[[:space:]]*shell[[:space:]].*|shell $DEFAULT_SHELL|" "$CONFIG_DIR/kitty/kitty.conf"
 fi
 
-sudo cp -r "$BASE_DIR/Wallpapers/Anime" /usr/share/wallpapers/
-sudo cp -r "$BASE_DIR/Wallpapers/Painted Landscapes" /usr/share/wallpapers/
-sudo cp -r "$BASE_DIR/Wallpapers/Video Games" /usr/share/wallpapers/
-backup_existing_path "$ACCOUNT_ICON_PATH" true
-sudo cp "$BASE_DIR/Account Avatars/avatar.png" "$ACCOUNT_ICON_PATH"
+if [[ "$INSTALL_WALLPAPERS" == true ]]; then
+    sudo cp -r "$BASE_DIR/Wallpapers/Anime" /usr/share/wallpapers/
+    sudo cp -r "$BASE_DIR/Wallpapers/Painted Landscapes" /usr/share/wallpapers/
+    sudo cp -r "$BASE_DIR/Wallpapers/Video Games" /usr/share/wallpapers/
+else
+    echo "Skipping wallpaper installation."
+fi
+if [[ "$INSTALL_ACCOUNT_AVATAR" == true ]]; then
+    sudo mkdir -p /var/lib/AccountsService/icons
+    ACCOUNT_ICON_PATH="/var/lib/AccountsService/icons/$(id -un).png"
+    backup_existing_path "$ACCOUNT_ICON_PATH" true
+    sudo cp "$BASE_DIR/Account Avatars/avatar.png" "$ACCOUNT_ICON_PATH"
+else
+    echo "Skipping account avatar installation."
+fi
 
 backup_existing_path "$HOME/.tmux.conf"
 cp "$BASE_DIR/tmux.conf" "$HOME/.tmux.conf"
-backup_existing_path /etc/NetworkManager/conf.d/default-wifi-powersave-on.conf true
-sudo cp "$BASE_DIR/default-wifi-powersave-on.conf" "/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf"
+if [[ "$INSTALL_WIFI_POWERSAVE_CONFIG" == true ]]; then
+    sudo mkdir -p /etc/NetworkManager/conf.d
+    backup_existing_path /etc/NetworkManager/conf.d/default-wifi-powersave-on.conf true
+    sudo cp "$BASE_DIR/default-wifi-powersave-on.conf" "/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf"
+else
+    echo "Skipping NetworkManager Wi-Fi power-saving override."
+fi
 # Offer Starship configs separately from the shell startup files.
 copy_starship_configs
 
