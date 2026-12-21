@@ -82,6 +82,15 @@ read_root_crontab() {
     return 1
 }
 
+# Match active fstrim entries in one pass without a grep pipeline.
+has_fstrim_command() {
+    awk '
+        /^[[:space:]]*#/ { next }
+        /(^|[[:space:]\/])fstrim([[:space:]]|$)/ { found = 1 }
+        END { exit !found }
+    ' "$@"
+}
+
 # Search system cron files and root's crontab for an existing fstrim job.
 fstrim_schedule_exists() {
     local schedule_file root_crontab
@@ -90,7 +99,7 @@ fstrim_schedule_exists() {
         /etc/crontab /etc/anacrontab /etc/cron.d/* \
         /etc/cron.hourly/* /etc/cron.daily/* /etc/cron.weekly/* /etc/cron.monthly/*; do
         [[ -f "$schedule_file" && -r "$schedule_file" ]] || continue
-        if grep -Ev '^[[:space:]]*#' "$schedule_file" | grep -Eq '(^|[[:space:]/])fstrim([[:space:]]|$)'; then
+        if has_fstrim_command "$schedule_file"; then
             return 0
         fi
     done
@@ -99,7 +108,7 @@ fstrim_schedule_exists() {
         if ! root_crontab="$(read_root_crontab)"; then
             return 2
         fi
-        if grep -Ev '^[[:space:]]*#' <<< "$root_crontab" | grep -Eq '(^|[[:space:]/])fstrim([[:space:]]|$)'; then
+        if has_fstrim_command <<< "$root_crontab"; then
             return 0
         fi
     fi
@@ -186,7 +195,7 @@ install_runit_fstrim_schedule() {
     if ! root_crontab="$(read_root_crontab)"; then
         return 1
     fi
-    if grep -Ev '^[[:space:]]*#' <<< "$root_crontab" | grep -Eq '(^|[[:space:]/])fstrim([[:space:]]|$)'; then
+    if has_fstrim_command <<< "$root_crontab"; then
         return 0
     fi
     if ! {

@@ -29,7 +29,7 @@ exit 0
 EOF
 done
 
-for command_name in pgrep sv grep; do
+for command_name in pgrep sv awk; do
     cat > "$MOCK_BIN/$command_name" <<'EOF'
 #!/usr/bin/env bash
 exit 1
