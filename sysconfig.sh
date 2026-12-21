@@ -14,6 +14,7 @@ INSTALL_ZSH=false
 INSTALL_WALLPAPERS=false
 INSTALL_ACCOUNT_AVATAR=false
 INSTALL_WIFI_POWERSAVE_CONFIG=false
+WIFI_POWERSAVE_BACKEND=""
 SELECTED_SHELLS=()
 SHELL_PACKAGES=()
 DEFAULT_SHELL=""
@@ -629,9 +630,12 @@ select_account_avatar() {
 select_wifi_powersave_config() {
     local answer
 
-    printf 'This system-wide NetworkManager setting disables Wi-Fi power saving. It may help if your adapter or driver causes Wi-Fi drops, instability, or poor latency/throughput, but it uses more power and can reduce battery life. It is most useful when troubleshooting Wi-Fi issues or on systems usually connected to power; leave it off if Wi-Fi is reliable and battery life matters.\n'
+    printf '%s\n' \
+        'This disables Wi-Fi power saving. It may help if your adapter or driver causes Wi-Fi drops, instability, or poor latency/throughput, but it uses more power and can reduce battery life.' \
+        'NetworkManager uses its own config; Arch and Void can use a persistent iw service when another manager is active.' \
+        'It is most useful when troubleshooting Wi-Fi issues or on systems usually connected to power; leave it off if Wi-Fi is reliable and battery life matters.'
     while true; do
-        read -r -p "Do you want to install this Wi-Fi setting? (y/yes or n/no)? " answer
+        read -r -p "Do you want to disable Wi-Fi power saving? (y/yes or n/no)? " answer
         case "${answer,,}" in
             y|yes)
                 INSTALL_WIFI_POWERSAVE_CONFIG=true
@@ -646,6 +650,89 @@ select_wifi_powersave_config() {
                 ;;
         esac
     done
+}
+
+# Check whether NetworkManager currently manages at least one Wi-Fi device.
+networkmanager_manages_wifi() {
+    local device_status
+
+    command -v nmcli >/dev/null 2>&1 || return 2
+    device_status="$(LC_ALL=C nmcli --terse --fields TYPE,STATE device status)" || return 2
+    awk -F: '$1 == "wifi" && $2 != "unmanaged" { managed = 1 } END { exit !managed }' <<< "$device_status"
+}
+
+# Check for a wireless interface without depending on a particular network manager.
+wifi_interface_present() {
+    local interface_path
+
+    for interface_path in /sys/class/net/*/wireless; do
+        [[ -d "$interface_path" ]] && return 0
+    done
+    return 1
+}
+
+# Install and enable the persistent iw service for the selected init system.
+install_iw_wifi_powersave_service() {
+    local init_system="$1"
+    local helper_path="/usr/local/libexec/wifi-powersave-off.sh"
+    local service_path="/etc/systemd/system/wifi-powersave-off.service"
+    local runit_service_dir="/etc/sv/wifi-powersave-off"
+    local runit_service_link="/var/service/wifi-powersave-off"
+    local existing_target
+
+    case "$init_system" in
+        systemd|runit) ;;
+        *)
+            printf 'Error: unsupported init system for iw power-saving service: %s\n' "$init_system" >&2
+            return 1
+            ;;
+    esac
+
+    if [[ "$init_system" == runit ]]; then
+        if [[ ! -d /var/service ]]; then
+            printf 'Error: runit service directory /var/service is unavailable.\n' >&2
+            return 1
+        fi
+        if [[ -L "$runit_service_link" ]]; then
+            existing_target="$(readlink -f -- "$runit_service_link")"
+            if [[ "$existing_target" != "$runit_service_dir" ]]; then
+                printf 'Error: %s already points to a different service.\n' "$runit_service_link" >&2
+                return 1
+            fi
+        elif [[ -e "$runit_service_link" ]]; then
+            printf 'Error: %s exists and is not a runit service link.\n' "$runit_service_link" >&2
+            return 1
+        fi
+    fi
+
+    backup_existing_path "$helper_path" true
+    sudo install -D -m 0755 "$BASE_DIR/wifi-powersave-off.sh" "$helper_path"
+
+    case "$init_system" in
+        systemd)
+            backup_existing_path "$service_path" true
+            sudo install -D -m 0644 "$BASE_DIR/systemd/wifi-powersave-off.service" "$service_path"
+            sudo systemctl daemon-reload
+            sudo systemctl enable --now wifi-powersave-off.service
+            sudo systemctl restart wifi-powersave-off.service
+            ;;
+        runit)
+            backup_existing_path "$runit_service_dir" true
+            sudo install -D -m 0755 "$BASE_DIR/runit/wifi-powersave-off/run" "$runit_service_dir/run"
+            if [[ ! -e "$runit_service_link" && ! -L "$runit_service_link" ]]; then
+                sudo ln -s "$runit_service_dir" "$runit_service_link"
+            fi
+            sudo sv up "$runit_service_link"
+            sudo sv restart "$runit_service_link"
+            ;;
+    esac
+}
+
+# Add iw only when the non-NetworkManager power-saving service was selected.
+add_iw_wifi_powersave_package() {
+    if [[ "$WIFI_POWERSAVE_BACKEND" == iw ]]; then
+        packages+=(iw)
+    fi
 }
 
 # Add packages required by the copied shell configuration files.
@@ -1091,11 +1178,27 @@ fi
 backup_existing_path "$HOME/.tmux.conf"
 cp "$BASE_DIR/tmux.conf" "$HOME/.tmux.conf"
 if [[ "$INSTALL_WIFI_POWERSAVE_CONFIG" == true ]]; then
-    sudo mkdir -p /etc/NetworkManager/conf.d
-    backup_existing_path /etc/NetworkManager/conf.d/default-wifi-powersave-on.conf true
-    sudo cp "$BASE_DIR/default-wifi-powersave-on.conf" "/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf"
+    if networkmanager_manages_wifi; then
+        WIFI_POWERSAVE_BACKEND=networkmanager
+        sudo mkdir -p /etc/NetworkManager/conf.d
+        backup_existing_path /etc/NetworkManager/conf.d/default-wifi-powersave-on.conf true
+        sudo cp "$BASE_DIR/default-wifi-powersave-on.conf" "/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf"
+    else
+        networkmanager_status=$?
+        if [[ "$networkmanager_status" == 2 ]]; then
+            echo "Warning: unable to confirm NetworkManager Wi-Fi status; checking for the iw fallback." >&2
+        else
+            echo "NetworkManager is not managing a Wi-Fi device."
+        fi
+        if [[ ( "$DISTRO" == arch || "$DISTRO" == void ) ]] && wifi_interface_present; then
+            WIFI_POWERSAVE_BACKEND=iw
+            echo "Using the persistent iw power-saving service for detected Wi-Fi interfaces."
+        else
+            echo "Skipping Wi-Fi power-saving override: no supported Wi-Fi setup was found."
+        fi
+    fi
 else
-    echo "Skipping NetworkManager Wi-Fi power-saving override."
+    echo "Skipping Wi-Fi power-saving override."
 fi
 # Offer Starship configs separately from the shell startup files.
 copy_starship_configs
@@ -1127,9 +1230,13 @@ case "$DISTRO" in
         echo "Running Arch Linux specific commands"
         packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide starship tmux tealdeer asciiquarium nyancat python curl ttf-firacode-nerd fontconfig noto-fonts-cjk steam)
         add_terminal_package
+        add_iw_wifi_powersave_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo pacman -Syu --needed --noconfirm "${packages[@]}"
+        if [[ "$WIFI_POWERSAVE_BACKEND" == iw ]]; then
+            install_iw_wifi_powersave_service systemd
+        fi
         install_protonup_qt
         install_selected_browsers
         setup_shared_tools
@@ -1188,9 +1295,13 @@ case "$DISTRO" in
         fi
         packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl unzip fontconfig font-firacode noto-fonts-cjk "${steam_packages[@]}")
         add_terminal_package
+        add_iw_wifi_powersave_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo xbps-install -Sy "${packages[@]}"
+        if [[ "$WIFI_POWERSAVE_BACKEND" == iw ]]; then
+            install_iw_wifi_powersave_service runit
+        fi
         install_firacode_nerd_font
         install_protonup_qt
         install_selected_browsers
