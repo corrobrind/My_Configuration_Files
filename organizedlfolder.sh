@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Print accepted options when arguments are invalid.
 usage() {
   printf 'Usage: %s [--dry-run] [DIRECTORY]\n' "${0##*/}" >&2
 }
 
+# Parse dry-run mode and an optional target directory.
 DRY_RUN=false
 DIR=
 while (($#)); do
@@ -38,6 +40,7 @@ while (($#)); do
   shift
 done
 
+# Default to Downloads and reject existing non-directory targets.
 DIR="${DIR:-$HOME/Downloads}"
 
 if [[ (-e "$DIR" || -L "$DIR") && ! -d "$DIR" ]]; then
@@ -45,6 +48,7 @@ if [[ (-e "$DIR" || -L "$DIR") && ! -d "$DIR" ]]; then
   exit 1
 fi
 
+# Build destination paths, reporting them without creating anything in dry-run mode.
 DATE_PATH="$(date +%Y/%m)"
 destinations=(
   "Documents"
@@ -69,6 +73,7 @@ else
   done
 fi
 
+# Collect top-level documents using case-insensitive extension matching.
 shopt -s nullglob nocaseglob
 documents=()
 for file in "$DIR"/*.txt "$DIR"/*.md; do
@@ -85,6 +90,7 @@ for file in "$DIR"/*.doc "$DIR"/*.docx "$DIR"/*.odt "$DIR"/*.rtf; do
   [[ -f "$file" ]] && office_documents+=("$file")
 done
 
+# Group raster images, SVGs, and icons into separate destination categories.
 photos=()
 for file in "$DIR"/*.png "$DIR"/*.jpg "$DIR"/*.jpeg "$DIR"/*.gif "$DIR"/*.bmp "$DIR"/*.tif "$DIR"/*.tiff "$DIR"/*.webp "$DIR"/*.heic "$DIR"/*.heif "$DIR"/*.avif "$DIR"/*.jfif; do
   [[ -f "$file" ]] && photos+=("$file")
@@ -100,6 +106,7 @@ for file in "$DIR"/*.ico; do
   [[ -f "$file" ]] && icons+=("$file")
 done
 
+# Collect video, audio, and archive files for their respective destinations.
 videos=()
 for file in "$DIR"/*.mp4 "$DIR"/*.mkv "$DIR"/*.mov "$DIR"/*.avi "$DIR"/*.wmv "$DIR"/*.flv "$DIR"/*.webm "$DIR"/*.m4v "$DIR"/*.mpg "$DIR"/*.mpeg "$DIR"/*.3gp "$DIR"/*.ts "$DIR"/*.ogv; do
   [[ -f "$file" ]] && videos+=("$file")
@@ -115,6 +122,7 @@ for file in "$DIR"/*.zip "$DIR"/*.7z "$DIR"/*.rar "$DIR"/*.tar "$DIR"/*.gz "$DIR
   [[ -f "$file" ]] && archives+=("$file")
 done
 
+# Move a category without overwriting conflicts, or report intended moves in dry-run mode.
 move_files() {
   local category="$1"
   shift
@@ -135,6 +143,7 @@ move_files() {
   done
 }
 
+# Apply the shared mover to each collected file category.
 move_files "Documents" "${documents[@]}"
 move_files "Documents/PDF" "${pdf_documents[@]}"
 move_files "Documents/Office" "${office_documents[@]}"

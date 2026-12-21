@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Show command syntax and the options supported by this maintenance run.
 usage() {
     cat <<EOF
 Usage: ${0##*/} [OPTIONS] [<ubuntu|arch|fedora|opensuse|void>]
@@ -15,6 +16,7 @@ Distro defaults to the value configured by sysconfig.sh; otherwise it is require
 EOF
 }
 
+# Distinguish openSUSE Leap and Tumbleweed to select their correct update command.
 detect_opensuse_variant() {
     local key value os_id="" pretty_name=""
 
@@ -64,6 +66,7 @@ detect_opensuse_variant() {
     esac
 }
 
+# Read root's crontab while distinguishing an empty crontab from a read failure.
 read_root_crontab() {
     local output
 
@@ -79,6 +82,7 @@ read_root_crontab() {
     return 1
 }
 
+# Search system cron files and root's crontab for an existing fstrim job.
 fstrim_schedule_exists() {
     local schedule_file root_crontab
 
@@ -103,6 +107,7 @@ fstrim_schedule_exists() {
     return 1
 }
 
+# Identify the init system so cron service checks can use the appropriate tool.
 detect_init_system() {
     local init_name=""
 
@@ -131,6 +136,7 @@ detect_init_system() {
     esac
 }
 
+# Check whether a supported cron daemon is running or enabled under runit.
 cron_daemon_active() {
     local daemon_name init_system service_path service_status
 
@@ -160,6 +166,7 @@ cron_daemon_active() {
     return 1
 }
 
+# Add a weekly root cron entry on runit only when cron and fstrim are available.
 install_runit_fstrim_schedule() {
     local fstrim_path root_crontab
 
@@ -195,6 +202,7 @@ install_runit_fstrim_schedule() {
     echo "Added a weekly root crontab schedule for fstrim."
 }
 
+# Set defaults for the optional maintenance actions and distro.
 ASSUME_YES=false
 CLEAN_CACHE=false
 FSTRIM_OPT_IN=false
@@ -203,6 +211,7 @@ HEALTH_DEVICE=""
 DEFAULT_DISTRO=""
 DISTRO=""
 
+# Parse flags and the optional distro name, rejecting malformed arguments.
 while (($#)); do
     case "$1" in
         --yes)
@@ -249,6 +258,7 @@ while (($#)); do
     shift
 done
 
+# Resolve the configured distro and validate inputs before changing the system.
 DISTRO="${DISTRO:-$DEFAULT_DISTRO}"
 
 if [[ ! "$JOURNAL_DAYS" =~ ^(0|[1-9][0-9]*)$ ]]; then
@@ -276,6 +286,7 @@ if [[ "$DISTRO" == opensuse ]]; then
     fi
 fi
 
+# Run the optional read-only device health report when requested.
 if [[ -n "$HEALTH_DEVICE" ]]; then
     if ! command -v smartctl >/dev/null 2>&1; then
         printf 'Error: smartctl is required for the requested health check.\n' >&2
@@ -289,6 +300,7 @@ if [[ -n "$HEALTH_DEVICE" ]]; then
     sudo smartctl -H -A "$HEALTH_DEVICE"
 fi
 
+# Translate --yes into the confirmation flags expected by each package manager.
 apt_confirmation=()
 pacman_confirmation=()
 dnf_confirmation=()
@@ -304,10 +316,12 @@ if [[ "$ASSUME_YES" == true ]]; then
     flatpak_confirmation=(-y)
 fi
 
+# Update distro packages and optionally clean their caches.
 echo "Running $DISTRO system maintenance..."
 
 case "$DISTRO" in
     ubuntu)
+        # Refresh APT, upgrade packages, remove unused dependencies, and optionally clean.
         sudo apt update
         sudo apt full-upgrade "${apt_confirmation[@]}"
         if command -v flatpak >/dev/null 2>&1; then
@@ -319,6 +333,7 @@ case "$DISTRO" in
         fi
         ;;
     arch)
+        # Perform a full Pacman upgrade and optionally remove cached package versions.
         sudo pacman -Syu "${pacman_confirmation[@]}"
         if command -v flatpak >/dev/null 2>&1; then
             flatpak update "${flatpak_confirmation[@]}"
@@ -328,6 +343,7 @@ case "$DISTRO" in
         fi
         ;;
     fedora)
+        # Upgrade with refreshed metadata and optionally clean the DNF cache.
         sudo dnf upgrade --refresh "${dnf_confirmation[@]}"
         if command -v flatpak >/dev/null 2>&1; then
             flatpak update "${flatpak_confirmation[@]}"
@@ -337,6 +353,7 @@ case "$DISTRO" in
         fi
         ;;
     opensuse)
+        # Refresh repositories, apply the release-appropriate update, and optionally clean.
         sudo zypper "${zypper_confirmation[@]}" refresh
         if [[ "$OPENSUSE_VARIANT" == Tumbleweed ]]; then
             sudo zypper "${zypper_confirmation[@]}" dup
@@ -351,6 +368,7 @@ case "$DISTRO" in
         fi
         ;;
     void)
+        # Upgrade XBPS packages and optionally remove obsolete cached packages.
         sudo xbps-install -Syu "${xbps_confirmation[@]}"
         if command -v flatpak >/dev/null 2>&1; then
             flatpak update "${flatpak_confirmation[@]}"
@@ -361,6 +379,7 @@ case "$DISTRO" in
         ;;
 esac
 
+# Vacuum systemd journal logs to the requested retention period when available.
 if [[ "$JOURNAL_DAYS" == 0 ]]; then
     echo "Skipping journal vacuuming."
 elif command -v journalctl >/dev/null 2>&1; then
@@ -369,6 +388,7 @@ else
     echo "Skipping journal vacuuming; journalctl is unavailable."
 fi
 
+# Detect an active systemd TRIM timer before checking cron-based schedules.
 trim_scheduled=false
 if command -v systemctl >/dev/null 2>&1; then
     if trim_timer_output="$(systemctl list-timers --no-legend fstrim.timer)"; then
@@ -380,6 +400,7 @@ if command -v systemctl >/dev/null 2>&1; then
     fi
 fi
 
+# Check cron schedules and distinguish an unreadable root crontab from no schedule.
 schedule_check_failed=false
 cron_schedule_found=false
 if [[ "$trim_scheduled" == false ]]; then
@@ -399,6 +420,7 @@ if [[ "$trim_scheduled" == false ]]; then
     fi
 fi
 
+# On runit, install a weekly cron schedule when no schedule exists and setup is safe.
 if [[ "$trim_scheduled" == false && "$cron_schedule_found" == false \
     && "$schedule_check_failed" == false && "$FSTRIM_OPT_IN" == false ]] \
     && [[ "$(detect_init_system)" == runit ]]; then
@@ -411,6 +433,7 @@ if [[ "$trim_scheduled" == false && "$cron_schedule_found" == false \
     fi
 fi
 
+# Skip scheduled TRIM; run it manually only when explicitly requested.
 if [[ "$trim_scheduled" == true ]]; then
     echo "A scheduled fstrim job is available; skipping manual TRIM."
 elif [[ "$FSTRIM_OPT_IN" == true ]]; then
