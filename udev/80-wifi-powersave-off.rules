@@ -1,0 +1,1 @@
+ACTION=="add|change", SUBSYSTEM=="net", KERNEL!="lo", RUN+="/usr/local/libexec/wifi-powersave-off.sh %k"

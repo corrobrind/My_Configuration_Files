@@ -14,6 +14,7 @@ INSTALL_ZSH=false
 INSTALL_WALLPAPERS=false
 INSTALL_ACCOUNT_AVATAR=false
 INSTALL_WIFI_POWERSAVE_CONFIG=false
+INSTALL_STEAM=false
 WIFI_POWERSAVE_BACKEND=""
 SELECTED_SHELLS=()
 SHELL_PACKAGES=()
@@ -22,6 +23,7 @@ COPY_SHELL_CONFIGS=false
 TERMINAL=""
 TERMINAL_PACKAGE=""
 OPENSUSE_VARIANT=""
+IWD_WIFI_DRIVERS=""
 
 # Preserve an existing target beside itself before the installer replaces it.
 backup_existing_path() {
@@ -632,7 +634,7 @@ select_wifi_powersave_config() {
 
     printf '%s\n' \
         'This disables Wi-Fi power saving. It may help if your adapter or driver causes Wi-Fi drops, instability, or poor latency/throughput, but it uses more power and can reduce battery life.' \
-        'NetworkManager uses its own config; Arch and Void can use a persistent iw service when another manager is active.' \
+        'NetworkManager uses its own config. iwd can disable power saving for detected drivers; other Arch/Void managers use a udev-triggered iw setting.' \
         'It is most useful when troubleshooting Wi-Fi issues or on systems usually connected to power; leave it off if Wi-Fi is reliable and battery life matters.'
     while true; do
         read -r -p "Do you want to disable Wi-Fi power saving? (y/yes or n/no)? " answer
@@ -644,6 +646,49 @@ select_wifi_powersave_config() {
             n|no)
                 INSTALL_WIFI_POWERSAVE_CONFIG=false
                 return
+                ;;
+            *)
+                echo "Invalid response. Please enter y/yes or n/no." >&2
+                ;;
+        esac
+    done
+}
+
+# Ask whether Steam should be included in the distro setup.
+select_steam() {
+    local answer
+
+    while true; do
+        read -r -p "Do you want to install Steam? (y/yes or n/no)? " answer
+        case "${answer,,}" in
+            y|yes)
+                INSTALL_STEAM=true
+                return
+                ;;
+            n|no)
+                INSTALL_STEAM=false
+                return
+                ;;
+            *)
+                echo "Invalid response. Please enter y/yes or n/no." >&2
+                ;;
+        esac
+    done
+}
+
+# Ask before enabling a package repository solely to provide Steam.
+confirm_steam_repository_enable() {
+    local repository="$1"
+    local answer
+
+    while true; do
+        read -r -p "Steam is unavailable in the enabled repositories. Enable $repository? (y/yes or n/no)? " answer
+        case "${answer,,}" in
+            y|yes)
+                return 0
+                ;;
+            n|no)
+                return 1
                 ;;
             *)
                 echo "Invalid response. Please enter y/yes or n/no." >&2
@@ -671,66 +716,177 @@ wifi_interface_present() {
     return 1
 }
 
-# Install and enable the persistent iw service for the selected init system.
-install_iw_wifi_powersave_service() {
-    local init_system="$1"
-    local helper_path="/usr/local/libexec/wifi-powersave-off.sh"
-    local service_path="/etc/systemd/system/wifi-powersave-off.service"
-    local runit_service_dir="/etc/sv/wifi-powersave-off"
-    local runit_service_link="/var/service/wifi-powersave-off"
-    local existing_target
-
-    case "$init_system" in
-        systemd|runit) ;;
+# Check whether the iwd daemon is active on the selected init system.
+iwd_service_active() {
+    case "$DISTRO" in
+        arch)
+            command -v systemctl >/dev/null 2>&1 &&
+                systemctl is-active --quiet iwd.service
+            ;;
+        void)
+            command -v sv >/dev/null 2>&1 &&
+                [[ -e /var/service/iwd ]] &&
+                sv status /var/service/iwd >/dev/null 2>&1
+            ;;
         *)
-            printf 'Error: unsupported init system for iw power-saving service: %s\n' "$init_system" >&2
             return 1
-            ;;
-    esac
-
-    if [[ "$init_system" == runit ]]; then
-        if [[ ! -d /var/service ]]; then
-            printf 'Error: runit service directory /var/service is unavailable.\n' >&2
-            return 1
-        fi
-        if [[ -L "$runit_service_link" ]]; then
-            existing_target="$(readlink -f -- "$runit_service_link")"
-            if [[ "$existing_target" != "$runit_service_dir" ]]; then
-                printf 'Error: %s already points to a different service.\n' "$runit_service_link" >&2
-                return 1
-            fi
-        elif [[ -e "$runit_service_link" ]]; then
-            printf 'Error: %s exists and is not a runit service link.\n' "$runit_service_link" >&2
-            return 1
-        fi
-    fi
-
-    backup_existing_path "$helper_path" true
-    sudo install -D -m 0755 "$BASE_DIR/wifi-powersave-off.sh" "$helper_path"
-
-    case "$init_system" in
-        systemd)
-            backup_existing_path "$service_path" true
-            sudo install -D -m 0644 "$BASE_DIR/systemd/wifi-powersave-off.service" "$service_path"
-            sudo systemctl daemon-reload
-            sudo systemctl enable --now wifi-powersave-off.service
-            sudo systemctl restart wifi-powersave-off.service
-            ;;
-        runit)
-            backup_existing_path "$runit_service_dir" true
-            sudo install -D -m 0755 "$BASE_DIR/runit/wifi-powersave-off/run" "$runit_service_dir/run"
-            if [[ ! -e "$runit_service_link" && ! -L "$runit_service_link" ]]; then
-                sudo ln -s "$runit_service_dir" "$runit_service_link"
-            fi
-            sudo sv up "$runit_service_link"
-            sudo sv restart "$runit_service_link"
             ;;
     esac
 }
 
-# Add iw only when the non-NetworkManager power-saving service was selected.
+# Return the detected kernel drivers for wireless interfaces as a comma list.
+wifi_driver_names() {
+    local interface_path driver_path driver existing found
+    local -a drivers=()
+
+    for interface_path in /sys/class/net/*/wireless; do
+        [[ -d "$interface_path" ]] || continue
+        driver_path="${interface_path%/wireless}/device/driver"
+        [[ -L "$driver_path" ]] || continue
+        driver="$(basename -- "$(readlink -f -- "$driver_path")")"
+        [[ -n "$driver" ]] || continue
+
+        found=false
+        for existing in "${drivers[@]}"; do
+            if [[ "$existing" == "$driver" ]]; then
+                found=true
+                break
+            fi
+        done
+        if [[ "$found" == false ]]; then
+            drivers+=("$driver")
+        fi
+    done
+
+    if ((${#drivers[@]})); then
+        local IFS=,
+        printf '%s\n' "${drivers[*]}"
+    fi
+}
+
+# Configure iwd's native driver quirk for the Wi-Fi drivers detected locally.
+configure_iwd_wifi_powersave() {
+    local driver_list="$1"
+    local config_path=/etc/iwd/main.conf
+    local temp_config
+
+    temp_config="$(mktemp)"
+    if [[ -f "$config_path" ]]; then
+        if ! awk -v drivers="$driver_list" '
+            /^[[:space:]]*\[[^]]+\][[:space:]]*$/ {
+                if (in_section && !found_key) {
+                    print "PowerSaveDisable=" drivers
+                    found_key = 1
+                }
+                in_section = ($0 ~ /^[[:space:]]*\[DriverQuirks\][[:space:]]*$/)
+                if (in_section) found_section = 1
+                print
+                next
+            }
+            in_section && /^[[:space:]]*PowerSaveDisable[[:space:]]*=/ {
+                if (!found_key) {
+                    print "PowerSaveDisable=" drivers
+                    found_key = 1
+                }
+                next
+            }
+            { print }
+            END {
+                if (in_section && !found_key) print "PowerSaveDisable=" drivers
+                if (!found_section) print "\n[DriverQuirks]\nPowerSaveDisable=" drivers
+            }
+        ' "$config_path" > "$temp_config"; then
+            rm -f -- "$temp_config"
+            printf 'Unable to update iwd configuration; skipping its native power-saving setting.\n' >&2
+            return 1
+        fi
+    else
+        printf '[DriverQuirks]\nPowerSaveDisable=%s\n' "$driver_list" > "$temp_config"
+    fi
+
+    if [[ -f "$config_path" ]] && cmp -s -- "$temp_config" "$config_path"; then
+        rm -f -- "$temp_config"
+        return
+    fi
+    backup_existing_path "$config_path" true
+    if ! sudo install -D -m 0644 "$temp_config" "$config_path"; then
+        rm -f -- "$temp_config"
+        printf 'Unable to install iwd configuration; skipping its native power-saving setting.\n' >&2
+        return 1
+    fi
+    rm -f -- "$temp_config"
+    printf 'Configured iwd PowerSaveDisable for detected driver(s): %s\n' "$driver_list"
+    printf 'The native iwd setting applies after iwd restarts; the current interface will be updated after package installation.\n'
+}
+
+# Stop the polling service installed by older versions of the installer.
+disable_legacy_iw_powersave_service() {
+    local service_link=/var/service/wifi-powersave-off
+    local service_target
+
+    case "$DISTRO" in
+        arch)
+            if systemctl is-active --quiet wifi-powersave-off.service ||
+                systemctl is-enabled --quiet wifi-powersave-off.service; then
+                if ! sudo systemctl disable --now wifi-powersave-off.service; then
+                    printf 'Unable to stop the previous iw power-saving service.\n' >&2
+                fi
+            fi
+            ;;
+        void)
+            if [[ -L "$service_link" ]]; then
+                service_target="$(readlink -f -- "$service_link")"
+                if [[ "$service_target" == /etc/sv/wifi-powersave-off ]]; then
+                    if sudo sv down "$service_link"; then
+                        backup_existing_path "$service_link" true
+                        sudo rm -- "$service_link"
+                    else
+                        printf 'Unable to stop the previous runit iw power-saving service.\n' >&2
+                    fi
+                fi
+            elif [[ -e "$service_link" ]]; then
+                printf 'Leaving existing non-symlink path %s unchanged.\n' "$service_link" >&2
+            fi
+            ;;
+    esac
+}
+
+# Remove this installer's udev hook when a native manager configuration is used.
+remove_iw_wifi_powersave_udev_hook() {
+    local rule_path=/etc/udev/rules.d/80-wifi-powersave-off.rules
+    local source_rule="$BASE_DIR/udev/80-wifi-powersave-off.rules"
+
+    if [[ -f "$rule_path" ]] && cmp -s -- "$source_rule" "$rule_path"; then
+        backup_existing_path "$rule_path" true
+        sudo rm -- "$rule_path"
+        if ! sudo udevadm control --reload-rules; then
+            printf 'Unable to reload udev after removing the iw hook.\n' >&2
+        fi
+    elif [[ -e "$rule_path" ]]; then
+        printf 'Leaving customized udev rule %s unchanged.\n' "$rule_path" >&2
+    fi
+}
+
+# Install a udev-triggered iw hook for managers without a native setting.
+install_iw_wifi_powersave_udev_hook() {
+    local helper_path="/usr/local/libexec/wifi-powersave-off.sh"
+    local rule_path="/etc/udev/rules.d/80-wifi-powersave-off.rules"
+    disable_legacy_iw_powersave_service
+    backup_existing_path "$helper_path" true
+    sudo install -D -m 0755 "$BASE_DIR/wifi-powersave-off.sh" "$helper_path"
+    backup_existing_path "$rule_path" true
+    sudo install -D -m 0644 "$BASE_DIR/udev/80-wifi-powersave-off.rules" "$rule_path"
+    if ! sudo udevadm control --reload-rules; then
+        printf 'Unable to reload udev rules; the Wi-Fi hook will apply after the next device event.\n' >&2
+    fi
+    if ! sudo "$helper_path"; then
+        printf 'Unable to apply the iw power-saving setting to current interfaces.\n' >&2
+    fi
+}
+
+# Add iw when a direct or iwd-backed power-saving setting is selected.
 add_iw_wifi_powersave_package() {
-    if [[ "$WIFI_POWERSAVE_BACKEND" == iw ]]; then
+    if [[ "$WIFI_POWERSAVE_BACKEND" == iw || "$WIFI_POWERSAVE_BACKEND" == iwd ]]; then
         packages+=(iw)
     fi
 }
@@ -823,6 +979,343 @@ browser_package_available() {
             xbps-query -R -p pkgver "$package" >/dev/null 2>&1
             ;;
     esac
+}
+
+# Select Ubuntu's preferred Steam package from the enabled APT components.
+ubuntu_steam_package() {
+    local package
+
+    for package in steam-installer steam; do
+        if browser_package_available "$package"; then
+            printf '%s\n' "$package"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# Report whether Ubuntu's enabled APT indexes include multiverse.
+ubuntu_multiverse_enabled() {
+    local apt_policy
+
+    apt_policy="$(apt-cache policy 2>/dev/null)" || return 1
+    grep -Eq '/multiverse([[:space:]]|$)' <<< "$apt_policy"
+}
+
+# Install Steam on Ubuntu, offering to enable multiverse only when needed.
+install_ubuntu_steam() {
+    local package=""
+
+    if [[ "$INSTALL_STEAM" != true ]]; then
+        return
+    fi
+
+    if ! package="$(ubuntu_steam_package)"; then
+        if ubuntu_multiverse_enabled; then
+            echo "Steam is unavailable in the enabled Ubuntu repositories; skipping Steam installation." >&2
+            return
+        fi
+        if ! confirm_steam_repository_enable "Ubuntu multiverse"; then
+            echo "Skipping Steam installation."
+            return
+        fi
+        if ! command -v add-apt-repository >/dev/null 2>&1; then
+            if ! sudo apt install -y --no-install-recommends software-properties-common; then
+                echo "Unable to install add-apt-repository; skipping Steam installation." >&2
+                return
+            fi
+        fi
+        if ! sudo add-apt-repository --yes multiverse; then
+            echo "Unable to enable Ubuntu multiverse; skipping Steam installation." >&2
+            return
+        fi
+        if ! sudo apt update; then
+            echo "Unable to refresh APT indexes; skipping Steam installation." >&2
+            return
+        fi
+        if ! package="$(ubuntu_steam_package)"; then
+            echo "Steam is still unavailable after enabling multiverse; skipping Steam installation." >&2
+            return
+        fi
+    fi
+
+    if ! sudo apt install -y --no-install-recommends "$package"; then
+        echo "Steam installation failed; continuing without Steam." >&2
+    fi
+}
+
+# Report whether Arch's multilib repository is enabled in pacman.conf.
+arch_multilib_enabled() {
+    local repository_list
+
+    repository_list="$(pacman-conf --repo-list)" || return 2
+    grep -Fxq multilib <<< "$repository_list"
+}
+
+# Enable Arch multilib only after explicit user approval.
+prepare_arch_steam_repository() {
+    local pacman_conf=/etc/pacman.conf
+
+    if [[ "$INSTALL_STEAM" != true ]]; then
+        return
+    fi
+    if arch_multilib_enabled; then
+        return
+    fi
+    if ! pacman-conf --repo-list >/dev/null 2>&1; then
+        printf 'Unable to inspect Arch repositories; skipping Steam.\n' >&2
+        return
+    fi
+    if ! confirm_steam_repository_enable "Arch's official multilib repository"; then
+        echo "Skipping Steam installation because multilib is disabled."
+        return
+    fi
+
+    backup_existing_path "$pacman_conf" true
+    if grep -Eq '^[[:space:]]*#[[:space:]]*\[multilib\][[:space:]]*$' "$pacman_conf"; then
+        if ! sudo sed -i -E '
+            /^[[:space:]]*#[[:space:]]*\[multilib\][[:space:]]*$/,/^[[:space:]]*#?[[:space:]]*\[/ {
+                s/^([[:space:]]*)#[[:space:]]*(\[multilib\][[:space:]]*)$/\1\2/
+                s/^([[:space:]]*)#[[:space:]]*(Include[[:space:]]*=)/\1\2/
+            }
+        ' "$pacman_conf"
+        then
+            printf 'Unable to edit %s; skipping Steam.\n' "$pacman_conf" >&2
+            return
+        fi
+    elif grep -Eq '^[[:space:]]*\[multilib\][[:space:]]*$' "$pacman_conf"; then
+        printf 'Pacman has an unrecognized multilib configuration; skipping Steam.\n' >&2
+        return
+    else
+        if ! printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' |
+            sudo tee -a "$pacman_conf" >/dev/null; then
+            printf 'Unable to update %s; skipping Steam.\n' "$pacman_conf" >&2
+            return
+        fi
+    fi
+
+    if ! arch_multilib_enabled; then
+        printf 'Failed to enable Arch multilib in %s; skipping Steam.\n' "$pacman_conf" >&2
+    fi
+}
+
+# Install Steam from Arch multilib after the package database is refreshed.
+install_arch_steam() {
+    if [[ "$INSTALL_STEAM" != true ]]; then
+        return
+    fi
+    if ! arch_multilib_enabled; then
+        echo "Skipping Steam installation because multilib is not enabled."
+        return
+    fi
+    if ! pacman -Si steam >/dev/null 2>&1; then
+        echo "Steam is unavailable in the enabled Arch repositories; skipping Steam installation." >&2
+        return
+    fi
+    if ! sudo pacman -S --needed --noconfirm steam; then
+        echo "Steam installation failed; continuing without Steam." >&2
+    fi
+}
+
+# Report whether Fedora's enabled repositories include RPM Fusion.
+fedora_rpmfusion_enabled() {
+    dnf repolist --enabled -q 2>/dev/null |
+        awk '$1 ~ /^rpmfusion-nonfree(-|$)/ { found = 1 } END { exit !found }'
+}
+
+# Offer RPM Fusion when Steam is not available from Fedora's enabled repos.
+prepare_fedora_steam_repository() {
+    if [[ "$INSTALL_STEAM" != true ]] || browser_package_available steam; then
+        return
+    fi
+    if fedora_rpmfusion_enabled; then
+        echo "Steam is unavailable in Fedora's enabled repositories; skipping Steam installation." >&2
+        return
+    fi
+    if ! confirm_steam_repository_enable "RPM Fusion's free and nonfree repositories"; then
+        echo "Skipping Steam installation."
+        return
+    fi
+
+    if ! sudo dnf install -y \
+        "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
+        "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"; then
+        echo "Unable to enable RPM Fusion; skipping Steam installation." >&2
+        return
+    fi
+    if ! sudo dnf makecache --refresh; then
+        echo "Unable to refresh Fedora repositories; skipping Steam installation." >&2
+    fi
+}
+
+# Install Steam from Fedora's enabled repositories if it is now available.
+install_fedora_steam() {
+    if [[ "$INSTALL_STEAM" != true ]]; then
+        return
+    fi
+    if ! browser_package_available steam; then
+        echo "Steam is unavailable in the enabled Fedora repositories; skipping Steam installation." >&2
+        return
+    fi
+    if ! sudo dnf install -y steam; then
+        echo "Steam installation failed; continuing without Steam." >&2
+    fi
+}
+
+# Select the matching openSUSE Games repository URL for the detected release.
+opensuse_steam_repository_url() {
+    local version
+
+    case "$OPENSUSE_VARIANT" in
+        Tumbleweed)
+            printf '%s\n' "https://download.opensuse.org/repositories/games/openSUSE_Tumbleweed/"
+            ;;
+        Leap)
+            version="$(awk -F= '$1 == "VERSION_ID" { gsub(/"/, "", $2); print $2; exit }' /etc/os-release)"
+            if [[ -z "$version" ]]; then
+                return 1
+            fi
+            printf 'https://download.opensuse.org/repositories/games/%s/\n' "$version"
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+# Offer the openSUSE Games repository if Steam is absent from enabled repos.
+prepare_opensuse_steam_repository() {
+    local repository_url
+    local repository_list
+    local repository_entry
+    local repository_alias=steam-games
+    local repository_added=false
+
+    if [[ "$INSTALL_STEAM" != true ]] || browser_package_available steam; then
+        return
+    fi
+    if ! repository_url="$(opensuse_steam_repository_url)"; then
+        printf 'No Games repository URL is known for openSUSE %s; skipping Steam.\n' "$OPENSUSE_VARIANT" >&2
+        return
+    fi
+    repository_list="$(sudo zypper --non-interactive lr --uri)" || {
+        printf 'Unable to inspect openSUSE repositories; skipping Steam.\n' >&2
+        return
+    }
+    repository_entry="$(awk -F'|' -v url="$repository_url" '
+        NF >= 8 && index($NF, url) {
+            alias = $2
+            enabled = $4
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", alias)
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", enabled)
+            print alias "|" enabled
+            exit
+        }
+    ' <<< "$repository_list")"
+    if [[ -n "$repository_entry" ]]; then
+        repository_alias="${repository_entry%%|*}"
+        if [[ "${repository_entry#*|}" != "Yes" ]]; then
+            if ! confirm_steam_repository_enable "the configured openSUSE Games repository"; then
+                echo "Skipping Steam installation."
+                return
+            fi
+            if ! sudo zypper --non-interactive modifyrepo --enable "$repository_alias"; then
+                echo "Unable to enable the openSUSE Games repository; skipping Steam." >&2
+                return
+            fi
+        else
+            return
+        fi
+    else
+        if ! confirm_steam_repository_enable "the openSUSE Games repository"; then
+            echo "Skipping Steam installation."
+            return
+        fi
+        if ! sudo zypper --non-interactive addrepo --refresh --gpgcheck \
+            "$repository_url" "$repository_alias"; then
+            printf 'Unable to add the openSUSE Games repository; skipping Steam.\n' >&2
+            return
+        fi
+        repository_added=true
+    fi
+    if ! sudo zypper --non-interactive --gpg-auto-import-keys refresh; then
+        if [[ "$repository_added" == true ]]; then
+            if ! sudo zypper --non-interactive removerepo "$repository_alias"; then
+                printf 'Unable to remove the newly added openSUSE repository %s.\n' "$repository_alias" >&2
+            fi
+        fi
+        printf 'Unable to refresh the openSUSE Games repository; Steam will be skipped.\n' >&2
+    fi
+}
+
+# Install Steam from the openSUSE repositories when available.
+install_opensuse_steam() {
+    if [[ "$INSTALL_STEAM" != true ]]; then
+        return
+    fi
+    if ! browser_package_available steam; then
+        echo "Steam is unavailable in the enabled openSUSE repositories; skipping Steam installation." >&2
+        return
+    fi
+    if ! sudo zypper --non-interactive install steam; then
+        echo "Steam installation failed; continuing without Steam." >&2
+    fi
+}
+
+# Check whether Void can support Steam's x86_64 glibc package set.
+void_steam_supported() {
+    [[ "$(uname -m)" == x86_64 ]] && xbps-query -p pkgver glibc >/dev/null 2>&1
+}
+
+# Offer Void's official subrepositories only when Steam needs them.
+prepare_void_steam_repositories() {
+    local package
+    local -a required_repositories=(
+        void-repo-nonfree
+        void-repo-multilib
+        void-repo-multilib-nonfree
+    )
+    local -a missing_repositories=()
+
+    if [[ "$INSTALL_STEAM" != true ]]; then
+        return
+    fi
+    if ! void_steam_supported; then
+        echo "Skipping Steam; Void Steam packages require x86_64 with glibc."
+        return
+    fi
+    for package in "${required_repositories[@]}"; do
+        if ! xbps-query -p pkgver "$package" >/dev/null 2>&1; then
+            missing_repositories+=("$package")
+        fi
+    done
+    if ((${#missing_repositories[@]} == 0)); then
+        return
+    fi
+    if ! confirm_steam_repository_enable "Void's nonfree and multilib repositories"; then
+        echo "Skipping Steam installation."
+        return
+    fi
+    if ! sudo xbps-install -Sy "${missing_repositories[@]}"; then
+        echo "Unable to enable Void Steam repositories; continuing without Steam." >&2
+    fi
+}
+
+# Install Steam from Void's enabled repositories if the platform is supported.
+install_void_steam() {
+    if [[ "$INSTALL_STEAM" != true ]]; then
+        return
+    fi
+    if ! void_steam_supported; then
+        return
+    fi
+    if ! xbps-query -R -p pkgver steam >/dev/null 2>&1; then
+        echo "Steam is unavailable in the enabled Void repositories; skipping Steam installation." >&2
+        return
+    fi
+    if ! sudo xbps-install -Sy steam; then
+        echo "Steam installation failed; continuing without Steam." >&2
+    fi
 }
 
 # Ensure Flatpak and Flathub are configured, then install the requested app IDs.
@@ -1124,6 +1617,7 @@ select_shell_config_copy
 select_wallpapers
 select_account_avatar
 select_wifi_powersave_config
+select_steam
 
 if [[ "$DISTRO" == void && "$COPY_SHELL_CONFIGS" == true ]]; then
     printf 'Using runit-compatible service helpers for Void Linux.\n'
@@ -1180,19 +1674,41 @@ cp "$BASE_DIR/tmux.conf" "$HOME/.tmux.conf"
 if [[ "$INSTALL_WIFI_POWERSAVE_CONFIG" == true ]]; then
     if networkmanager_manages_wifi; then
         WIFI_POWERSAVE_BACKEND=networkmanager
+        disable_legacy_iw_powersave_service
+        remove_iw_wifi_powersave_udev_hook
         sudo mkdir -p /etc/NetworkManager/conf.d
         backup_existing_path /etc/NetworkManager/conf.d/default-wifi-powersave-on.conf true
         sudo cp "$BASE_DIR/default-wifi-powersave-on.conf" "/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf"
+        if ! sudo nmcli general reload conf; then
+            printf 'Unable to reload NetworkManager configuration; reconnect Wi-Fi or restart NetworkManager to apply it.\n' >&2
+        else
+            printf 'Reloaded NetworkManager configuration; reconnect Wi-Fi to apply the setting to the active connection.\n'
+        fi
     else
         networkmanager_status=$?
         if [[ "$networkmanager_status" == 2 ]]; then
-            echo "Warning: unable to confirm NetworkManager Wi-Fi status; checking for the iw fallback." >&2
+            echo "Warning: unable to confirm NetworkManager Wi-Fi status; checking for another supported Wi-Fi manager." >&2
         else
             echo "NetworkManager is not managing a Wi-Fi device."
         fi
         if [[ ( "$DISTRO" == arch || "$DISTRO" == void ) ]] && wifi_interface_present; then
-            WIFI_POWERSAVE_BACKEND=iw
-            echo "Using the persistent iw power-saving service for detected Wi-Fi interfaces."
+            if iwd_service_active; then
+                IWD_WIFI_DRIVERS="$(wifi_driver_names)"
+                if [[ -n "$IWD_WIFI_DRIVERS" ]]; then
+                    WIFI_POWERSAVE_BACKEND=iwd
+                    disable_legacy_iw_powersave_service
+                    remove_iw_wifi_powersave_udev_hook
+                    configure_iwd_wifi_powersave "$IWD_WIFI_DRIVERS"
+                else
+                    WIFI_POWERSAVE_BACKEND=iw
+                    printf 'Unable to detect Wi-Fi driver names; using the udev-triggered iw setting.\n' >&2
+                fi
+            else
+                WIFI_POWERSAVE_BACKEND=iw
+            fi
+            if [[ "$WIFI_POWERSAVE_BACKEND" == iw ]]; then
+                echo "Using a udev-triggered iw hook for detected Wi-Fi interfaces."
+            fi
         else
             echo "Skipping Wi-Fi power-saving override: no supported Wi-Fi setup was found."
         fi
@@ -1209,16 +1725,12 @@ case "$DISTRO" in
         # Refresh APT, install the Ubuntu package set, and configure optional apps.
         echo "Running Ubuntu specific commands"
         sudo apt update
-        steam_package=steam
-        if apt-cache policy steam-installer |
-            awk '$1 == "Candidate:" && $2 != "(none)" { found = 1 } END { exit !found }'; then
-            steam_package=steam-installer
-        fi
-        packages=(fastfetch btop lsd duf qtpass trash-cli bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl unzip fontconfig fonts-noto-cjk "$steam_package")
+        packages=(fastfetch btop lsd duf qtpass trash-cli bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl unzip fontconfig fonts-noto-cjk)
         add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo apt install -y --no-install-recommends "${packages[@]}"
+        install_ubuntu_steam
         install_firacode_nerd_font
         install_protonup_qt
         install_selected_browsers
@@ -1228,14 +1740,20 @@ case "$DISTRO" in
     arch)
         # Upgrade and install Arch packages, then configure optional applications.
         echo "Running Arch Linux specific commands"
-        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide starship tmux tealdeer asciiquarium nyancat python curl ttf-firacode-nerd fontconfig noto-fonts-cjk steam)
+        prepare_arch_steam_repository
+        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide starship tmux tealdeer asciiquarium nyancat python curl ttf-firacode-nerd fontconfig noto-fonts-cjk)
         add_terminal_package
         add_iw_wifi_powersave_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo pacman -Syu --needed --noconfirm "${packages[@]}"
+        install_arch_steam
         if [[ "$WIFI_POWERSAVE_BACKEND" == iw ]]; then
-            install_iw_wifi_powersave_service systemd
+            install_iw_wifi_powersave_udev_hook
+        elif [[ "$WIFI_POWERSAVE_BACKEND" == iwd ]]; then
+            if ! sudo bash "$BASE_DIR/wifi-powersave-off.sh"; then
+                printf 'Unable to apply the iw setting to current Wi-Fi interfaces.\n' >&2
+            fi
         fi
         install_protonup_qt
         install_selected_browsers
@@ -1249,16 +1767,15 @@ case "$DISTRO" in
         backup_existing_path /etc/dnf/dnf.conf true
         sudo cp "$BASE_DIR/dnf.conf" /etc/dnf/dnf.conf
         sudo dnf upgrade -y
+        prepare_fedora_steam_repository
         sudo dnf copr enable -y atim/starship
         sudo dnf copr enable -y aquacash5/nerd-fonts
-        sudo dnf install -y \
-            "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm" \
-            "https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"
-        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide tldr tmux starship asciiquarium nyancat python3 curl fira-code-nerd-fonts fontconfig google-noto-sans-cjk-fonts steam)
+        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide tldr tmux starship asciiquarium nyancat python3 curl fira-code-nerd-fonts fontconfig google-noto-sans-cjk-fonts)
         add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo dnf install -y "${packages[@]}"
+        install_fedora_steam
         install_protonup_qt
         install_selected_browsers
         setup_shared_tools
@@ -1270,11 +1787,13 @@ case "$DISTRO" in
         echo "Running Opensuse specific commands"
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
-        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide starship tmux tldr nyancat python3 curl unzip fontconfig steam google-noto-sans-cjk-fonts)
+        prepare_opensuse_steam_repository
+        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide starship tmux tldr nyancat python3 curl unzip fontconfig google-noto-sans-cjk-fonts)
         add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo zypper --non-interactive install "${packages[@]}"
+        install_opensuse_steam
         install_protonup_qt
         install_firacode_nerd_font
         install_selected_browsers
@@ -1286,21 +1805,20 @@ case "$DISTRO" in
         # Update XBPS, enable Steam repositories when supported, and install Void packages.
         echo "Running Void Linux specific commands"
         sudo xbps-install -Syu -y
-        steam_packages=()
-        if [[ "$(uname -m)" == x86_64 ]] && xbps-query -p pkgver glibc >/dev/null 2>&1; then
-            sudo xbps-install -Sy void-repo-nonfree void-repo-multilib void-repo-multilib-nonfree
-            steam_packages=(steam libgcc-32bit libstdc++-32bit libdrm-32bit libglvnd-32bit mesa-dri-32bit)
-        else
-            echo "Skipping Steam; it requires x86_64 with glibc on Void Linux."
-        fi
-        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl unzip fontconfig font-firacode noto-fonts-cjk "${steam_packages[@]}")
+        prepare_void_steam_repositories
+        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl unzip fontconfig font-firacode noto-fonts-cjk)
         add_terminal_package
         add_iw_wifi_powersave_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
         sudo xbps-install -Sy "${packages[@]}"
+        install_void_steam
         if [[ "$WIFI_POWERSAVE_BACKEND" == iw ]]; then
-            install_iw_wifi_powersave_service runit
+            install_iw_wifi_powersave_udev_hook
+        elif [[ "$WIFI_POWERSAVE_BACKEND" == iwd ]]; then
+            if ! sudo bash "$BASE_DIR/wifi-powersave-off.sh"; then
+                printf 'Unable to apply the iw setting to current Wi-Fi interfaces.\n' >&2
+            fi
         fi
         install_firacode_nerd_font
         install_protonup_qt
