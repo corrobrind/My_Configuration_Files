@@ -13,7 +13,6 @@ esac
 export PATH
 export STARSHIP_CONFIG=~/.config/starship_bash.toml
 
-# Uncomment the following line if you don't like systemctl's auto-paging feature:
 # export SYSTEMD_PAGER=
 
 # User specific aliases and functions
@@ -620,7 +619,7 @@ function hb {
 # Set the ultimate amazing command prompt
 #######################################################
 
-# sysconfig.sh appends init-specific service commands when installing this config.
+# sysconfig.sh appends runit-compatible service commands for Void.
 
 # Check if the shell is interactive
 if [[ $- == *i* ]]; then

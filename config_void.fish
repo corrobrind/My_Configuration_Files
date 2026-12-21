@@ -105,7 +105,7 @@ alias newtag='git tag -a'
 alias ssn="sudo shutdown now"
 alias sr="sudo reboot"
 
-# sysconfig.sh appends the init-specific jctl implementation when installing this config.
+# sysconfig.sh appends a runit-compatible jctl implementation for Void.
 
 # fun applications
 alias umatrix="unimatrix --speed 90"

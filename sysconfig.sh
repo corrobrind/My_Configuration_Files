@@ -18,7 +18,6 @@ COPY_SHELL_CONFIGS=false
 TERMINAL=""
 TERMINAL_PACKAGE=""
 OPENSUSE_VARIANT=""
-VOID_INIT_SYSTEM=""
 
 # Preserve an existing target beside itself before the installer replaces it.
 backup_existing_path() {
@@ -43,38 +42,6 @@ backup_existing_path() {
         cp -a -- "$target" "$backup_path"
     fi
     printf 'Backed up %s to %s\n' "$target" "$backup_path"
-}
-
-# Identify Void's init system for the service helpers written to shell configs.
-detect_void_init_system() {
-    local init_name=""
-
-    if [[ -d /run/systemd/system ]]; then
-        printf 'systemd\n'
-        return
-    fi
-
-    if [[ -r /proc/1/comm ]]; then
-        IFS= read -r init_name < /proc/1/comm
-    fi
-    case "$init_name" in
-        systemd)
-            printf 'systemd\n'
-            return
-            ;;
-        runit|runit-init)
-            printf 'runit\n'
-            return
-            ;;
-    esac
-
-    if [[ -d /var/service ]] && command -v sv >/dev/null 2>&1; then
-        printf 'runit\n'
-        return
-    fi
-
-    printf 'Error: cannot determine whether this Void system uses systemd or runit.\n' >&2
-    return 1
 }
 
 # Distinguish Leap from Tumbleweed so package updates use the right workflow.
@@ -774,7 +741,7 @@ install_protonup_qt() {
     fi
 }
 
-# Install selected distro shell configs and append init-specific helpers where needed.
+# Install selected distro shell configs and append Void's runit service helpers.
 copy_distro_configs() {
     local fish_config="$1"
     local bash_config="$2"
@@ -813,28 +780,9 @@ copy_distro_configs() {
     fi
 
     if [[ "$DISTRO" == void ]]; then
-        case "$VOID_INIT_SYSTEM" in
-            systemd)
-                # Add systemd journal and user-service commands to the selected profiles.
-                if [[ "$INSTALL_BASH" == true ]]; then
-                    cat >> "$HOME/.bashrc" <<'EOF'
-
-alias hug="systemctl --user restart hugo"
-alias lanm="systemctl --user restart lan-mouse"
-EOF
-                fi
-                if [[ "$INSTALL_FISH" == true ]]; then
-                    cat >> "$FISH_CONFIG_DIR/config.fish" <<'EOF'
-
-function jctl
-    command journalctl -p 3 -xb $argv
-end
-EOF
-                fi
-                ;;
-            runit)
-                if [[ "$INSTALL_BASH" == true ]]; then
-                    cat >> "$HOME/.bashrc" <<'EOF'
+        # Void profiles receive only runit-compatible service and status helpers.
+        if [[ "$INSTALL_BASH" == true ]]; then
+            cat >> "$HOME/.bashrc" <<'EOF'
 
 # Restart only services enabled under runit's service directory.
 restart_managed_service() {
@@ -861,10 +809,10 @@ lanm() {
     restart_managed_service lan-mouse
 }
 EOF
-                fi
-                if [[ "$INSTALL_FISH" == true ]]; then
-                    # Provide Guinit service status in place of the unavailable system journal.
-                    cat >> "$FISH_CONFIG_DIR/config.fish" <<'EOF'
+        fi
+        if [[ "$INSTALL_FISH" == true ]]; then
+            # Use available runit service tools in place of journal viewing.
+            cat >> "$FISH_CONFIG_DIR/config.fish" <<'EOF'
 
 function jctl
     if command -q guinit
@@ -887,9 +835,7 @@ function jctl
     end
 end
 EOF
-                fi
-                ;;
-        esac
+        fi
     fi
 
     # Start Fastfetch from the chosen shell's interactive startup path.
@@ -1020,10 +966,7 @@ select_default_shell
 select_shell_config_copy
 
 if [[ "$DISTRO" == void && "$COPY_SHELL_CONFIGS" == true ]]; then
-    if ! VOID_INIT_SYSTEM="$(detect_void_init_system)"; then
-        exit 1
-    fi
-    printf 'Detected Void init system: %s.\n' "$VOID_INIT_SYSTEM"
+    printf 'Using runit-compatible service helpers for Void Linux.\n'
 fi
 
 # Prepare user config directories and copy the selected distro shell profiles.
