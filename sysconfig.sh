@@ -1382,6 +1382,10 @@ install_selected_browsers() {
 install_protonup_qt() {
     local package=protonup-qt
 
+    if [[ "$INSTALL_STEAM" != true ]]; then
+        return
+    fi
+
     if browser_package_available "$package"; then
         case "$DISTRO" in
             ubuntu) sudo apt install -y --no-install-recommends "$package" ;;
@@ -1736,7 +1740,9 @@ case "$DISTRO" in
         sudo apt install -y --no-install-recommends "${packages[@]}"
         install_ubuntu_steam
         install_firacode_nerd_font
-        install_protonup_qt
+        if [[ "$INSTALL_STEAM" == true ]]; then
+            install_protonup_qt
+        fi
         install_selected_browsers
         setup_shared_tools
         ;;
@@ -1759,7 +1765,9 @@ case "$DISTRO" in
                 printf 'Unable to apply the iw setting to current Wi-Fi interfaces.\n' >&2
             fi
         fi
-        install_protonup_qt
+        if [[ "$INSTALL_STEAM" == true ]]; then
+            install_protonup_qt
+        fi
         install_selected_browsers
         setup_shared_tools
         fc-cache -fv
@@ -1780,7 +1788,9 @@ case "$DISTRO" in
         add_shell_config_packages
         sudo dnf install -y "${packages[@]}"
         install_fedora_steam
-        install_protonup_qt
+        if [[ "$INSTALL_STEAM" == true ]]; then
+            install_protonup_qt
+        fi
         install_selected_browsers
         setup_shared_tools
         fc-cache -fv
@@ -1798,7 +1808,9 @@ case "$DISTRO" in
         add_shell_config_packages
         sudo zypper --non-interactive install "${packages[@]}"
         install_opensuse_steam
-        install_protonup_qt
+        if [[ "$INSTALL_STEAM" == true ]]; then
+            install_protonup_qt
+        fi
         install_firacode_nerd_font
         install_selected_browsers
         setup_shared_tools
@@ -1825,7 +1837,9 @@ case "$DISTRO" in
             fi
         fi
         install_firacode_nerd_font
-        install_protonup_qt
+        if [[ "$INSTALL_STEAM" == true ]]; then
+            install_protonup_qt
+        fi
         install_selected_browsers
         setup_shared_tools
         ;;
