@@ -985,6 +985,32 @@ browser_package_available() {
     esac
 }
 
+# Install only package names that are available in the selected distro repositories.
+install_available_packages() {
+    local package
+    local -a available=()
+
+    for package in "$@"; do
+        if browser_package_available "$package"; then
+            available+=("$package")
+        else
+            echo "Skipping unavailable package: $package" >&2
+        fi
+    done
+
+    if ((${#available[@]} == 0)); then
+        return
+    fi
+
+    case "$DISTRO" in
+        ubuntu) sudo apt install -y --no-install-recommends "${available[@]}" ;;
+        arch) sudo pacman -S --needed --noconfirm "${available[@]}" ;;
+        fedora) sudo dnf install -y "${available[@]}" ;;
+        opensuse) sudo zypper --non-interactive install "${available[@]}" ;;
+        void) sudo xbps-install -Sy "${available[@]}" ;;
+    esac
+}
+
 # Select Ubuntu's preferred Steam package from the enabled APT components.
 ubuntu_steam_package() {
     local package
@@ -1406,11 +1432,11 @@ install_steam_tools() {
     fi
 
     case "$DISTRO" in
-        ubuntu) sudo apt install -y --no-install-recommends gamemode wine64 winetricks protontricks ;;
-        arch) sudo pacman -S --needed --noconfirm gamemode wine winetricks protontricks ;;
-        fedora) sudo dnf install -y gamemode wine winetricks protontricks ;;
-        opensuse) sudo zypper --non-interactive install gamemode wine winetricks protontricks ;;
-        void) sudo xbps-install -Sy gamemode wine winetricks protontricks ;;
+        ubuntu) install_available_packages gamemode wine64 winetricks protontricks ;;
+        arch) install_available_packages gamemode wine winetricks protontricks ;;
+        fedora) install_available_packages gamemode wine winetricks protontricks ;;
+        opensuse) install_available_packages gamemode wine winetricks protontricks ;;
+        void) install_available_packages gamemode wine winetricks protontricks ;;
     esac
 }
 
@@ -1748,11 +1774,11 @@ case "$DISTRO" in
         # Refresh APT, install the Ubuntu package set, and configure optional apps.
         echo "Running Ubuntu specific commands"
         sudo apt update
-        packages=(fastfetch btop lsd duf qtpass trash-cli bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl unzip fontconfig fonts-noto-cjk)
+        packages=(fastfetch btop lsd duf qtpass trash-cli bat zoxide tealdeer tmux starship nyancat python3 curl unzip fontconfig fonts-noto-cjk)
         add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
-        sudo apt install -y --no-install-recommends "${packages[@]}"
+        install_available_packages "${packages[@]}"
         install_ubuntu_steam
         install_firacode_nerd_font
         if [[ "$INSTALL_STEAM" == true ]]; then
@@ -1772,7 +1798,8 @@ case "$DISTRO" in
         add_iw_wifi_powersave_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
-        sudo pacman -Syu --needed --noconfirm "${packages[@]}"
+        sudo pacman -Syu --noconfirm
+        install_available_packages "${packages[@]}"
         install_arch_steam
         if [[ "$WIFI_POWERSAVE_BACKEND" == iw ]]; then
             install_iw_wifi_powersave_udev_hook
@@ -1803,7 +1830,7 @@ case "$DISTRO" in
         add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
-        sudo dnf install -y "${packages[@]}"
+        install_available_packages "${packages[@]}"
         install_fedora_steam
         if [[ "$INSTALL_STEAM" == true ]]; then
             install_steam_tools
@@ -1820,11 +1847,11 @@ case "$DISTRO" in
         sudo zypper --non-interactive --gpg-auto-import-keys refresh
         sudo zypper --non-interactive update
         prepare_opensuse_steam_repository
-        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide starship tmux tldr nyancat python3 curl unzip fontconfig google-noto-sans-cjk-fonts)
+        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide starship tmux tldr python3 curl unzip fontconfig google-noto-sans-cjk-fonts)
         add_terminal_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
-        sudo zypper --non-interactive install "${packages[@]}"
+        install_available_packages "${packages[@]}"
         install_opensuse_steam
         if [[ "$INSTALL_STEAM" == true ]]; then
             install_steam_tools
@@ -1841,12 +1868,12 @@ case "$DISTRO" in
         echo "Running Void Linux specific commands"
         sudo xbps-install -Syu -y
         prepare_void_steam_repositories
-        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide tealdeer tmux starship asciiquarium python3 curl unzip fontconfig font-firacode noto-fonts-cjk)
+        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide tealdeer tmux starship python3 curl unzip fontconfig font-firacode noto-fonts-cjk)
         add_terminal_package
         add_iw_wifi_powersave_package
         packages+=("${SHELL_PACKAGES[@]}")
         add_shell_config_packages
-        sudo xbps-install -Sy "${packages[@]}"
+        install_available_packages "${packages[@]}"
         install_void_steam
         if [[ "$WIFI_POWERSAVE_BACKEND" == iw ]]; then
             install_iw_wifi_powersave_udev_hook
