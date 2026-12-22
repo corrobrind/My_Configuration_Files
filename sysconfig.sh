@@ -355,7 +355,11 @@ select_shells() {
             fish)
                 INSTALL_FISH=true
                 SELECTED_SHELLS+=(fish)
-                SHELL_PACKAGES+=(fish)
+                if [[ "$DISTRO" == void ]]; then
+                    SHELL_PACKAGES+=(fish-shell)
+                else
+                    SHELL_PACKAGES+=(fish)
+                fi
                 ;;
             zsh)
                 INSTALL_ZSH=true
@@ -1806,7 +1810,7 @@ case "$DISTRO" in
         echo "Running Void Linux specific commands"
         sudo xbps-install -Syu -y
         prepare_void_steam_repositories
-        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide tealdeer tmux starship asciiquarium nyancat python3 curl unzip fontconfig font-firacode noto-fonts-cjk)
+        packages=(lsd qtpass trash-cli fastfetch btop duf bat zoxide tealdeer tmux starship asciiquarium python3 curl unzip fontconfig font-firacode noto-fonts-cjk)
         add_terminal_package
         add_iw_wifi_powersave_package
         packages+=("${SHELL_PACKAGES[@]}")
