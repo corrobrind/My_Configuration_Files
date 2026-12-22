@@ -1399,6 +1399,21 @@ install_protonup_qt() {
     fi
 }
 
+# Install compatibility and performance tools selected alongside Steam.
+install_steam_tools() {
+    if [[ "$INSTALL_STEAM" != true ]]; then
+        return
+    fi
+
+    case "$DISTRO" in
+        ubuntu) sudo apt install -y --no-install-recommends gamemode wine64 winetricks protontricks ;;
+        arch) sudo pacman -S --needed --noconfirm gamemode wine winetricks protontricks ;;
+        fedora) sudo dnf install -y gamemode wine winetricks protontricks ;;
+        opensuse) sudo zypper --non-interactive install gamemode wine winetricks protontricks ;;
+        void) sudo xbps-install -Sy gamemode wine winetricks protontricks ;;
+    esac
+}
+
 # Install selected distro shell configs and append Void's runit service helpers.
 copy_distro_configs() {
     local fish_config="$1"
@@ -1741,6 +1756,7 @@ case "$DISTRO" in
         install_ubuntu_steam
         install_firacode_nerd_font
         if [[ "$INSTALL_STEAM" == true ]]; then
+            install_steam_tools
             install_protonup_qt
         fi
         install_selected_browsers
@@ -1766,6 +1782,7 @@ case "$DISTRO" in
             fi
         fi
         if [[ "$INSTALL_STEAM" == true ]]; then
+            install_steam_tools
             install_protonup_qt
         fi
         install_selected_browsers
@@ -1789,6 +1806,7 @@ case "$DISTRO" in
         sudo dnf install -y "${packages[@]}"
         install_fedora_steam
         if [[ "$INSTALL_STEAM" == true ]]; then
+            install_steam_tools
             install_protonup_qt
         fi
         install_selected_browsers
@@ -1809,6 +1827,7 @@ case "$DISTRO" in
         sudo zypper --non-interactive install "${packages[@]}"
         install_opensuse_steam
         if [[ "$INSTALL_STEAM" == true ]]; then
+            install_steam_tools
             install_protonup_qt
         fi
         install_firacode_nerd_font
@@ -1838,6 +1857,7 @@ case "$DISTRO" in
         fi
         install_firacode_nerd_font
         if [[ "$INSTALL_STEAM" == true ]]; then
+            install_steam_tools
             install_protonup_qt
         fi
         install_selected_browsers
